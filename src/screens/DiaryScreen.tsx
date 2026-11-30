@@ -82,8 +82,10 @@ export default function DiaryScreen() {
   // One year at a time, with a stepper to move between years. It opens on the latest year with viewings.
   const currentYear = new Date().getFullYear();
   const newestYear = yearGroups[0]?.year ?? currentYear;
-  const oldestYear = Math.min(yearGroups[yearGroups.length - 1]?.year ?? currentYear, newestYear);
-  const upperYear = Math.max(newestYear, currentYear);
+  // The arrows step through any year, whether it has viewings or not (an empty year says so): back to 1900 and ten
+  // years ahead, the same range as the Bucket list.
+  const oldestYear = 1900;
+  const upperYear = currentYear + 10;
   const [pickedYear, setPickedYear] = useState<number | null>(lastPickedYear);
   const openYear = Math.min(Math.max(pickedYear ?? newestYear, oldestYear), upperYear);
   const openGroup = yearGroups.find((group) => group.year === openYear);
