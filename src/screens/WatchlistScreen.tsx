@@ -59,8 +59,9 @@ export default function WatchlistScreen() {
     [library.annual]
   );
   const [pickedYear, setPickedYear] = useState<number | null>(null);
-  // The arrows step through every year from the oldest list (or this year) to ten years ahead.
-  const firstYear = Math.min(years[0] ?? currentYear, currentYear);
+  // The arrows step through any year, whether it has films or not (an empty year shows an empty list): back to 1900
+  // and ten years ahead.
+  const firstYear = 1900;
   const lastYear = currentYear + 10;
   // The year you stepped to; until then this year when it has a list, otherwise the newest one.
   const defaultYear = years.includes(currentYear) ? currentYear : (years[years.length - 1] ?? currentYear);
