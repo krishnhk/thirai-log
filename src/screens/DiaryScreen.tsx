@@ -289,6 +289,8 @@ const styles = StyleSheet.create({
   },
   listWrap: {
     flex: 1,
+    // A little room above the tab bar, the same gap as under the pinned strip.
+    marginBottom: 10,
   },
   headerLine: {
     flexDirection: 'row',

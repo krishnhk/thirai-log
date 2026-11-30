@@ -225,37 +225,38 @@ export default function WatchlistScreen() {
         </View>
       ) : (
         <>
+          {/* Pinned: the count and the year stepper stay at the top while only the films scroll. */}
+          <View style={styles.pinnedStrip}>
+          <YearStrip
+            label="WATCHED"
+            lead={
+              <ProgressRing
+                size={28}
+                stroke={4}
+                progress={openPct}
+                color={colors.primary}
+                trackColor={colors.coralSoft}
+              />
+            }
+            value={
+              <>
+                {openList.watched}
+                <Text style={{ color: colors.textMuted }}>/{openList.total}</Text>
+              </>
+            }
+            accessibilityLabel={`${openList.watched} of ${openList.total} watched`}
+            year={openYear}
+            canPrev={openYear > firstYear}
+            canNext={openYear < lastYear}
+            onPrev={() => setPickedYear(openYear - 1)}
+            onNext={() => setPickedYear(openYear + 1)}
+          />
+          </View>
           <ScrollView
+            style={styles.listScroll}
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{ paddingBottom: 96, width: '100%', maxWidth: 720, alignSelf: 'center' }}
           >
-            {/* One line, no card: the year with its arrows on the left, the count and a small ring on the right. The
-                ring fills from empty to the watched share, and a year with no films shows an empty list you can start. */}
-            <YearStrip
-              label="WATCHED"
-              lead={
-                <ProgressRing
-                  size={28}
-                  stroke={4}
-                  progress={openPct}
-                  color={colors.primary}
-                  trackColor={colors.coralSoft}
-                />
-              }
-              value={
-                <>
-                  {openList.watched}
-                  <Text style={{ color: colors.textMuted }}>/{openList.total}</Text>
-                </>
-              }
-              accessibilityLabel={`${openList.watched} of ${openList.total} watched`}
-              year={openYear}
-              canPrev={openYear > firstYear}
-              canNext={openYear < lastYear}
-              onPrev={() => setPickedYear(openYear - 1)}
-              onNext={() => setPickedYear(openYear + 1)}
-            />
-
             {/* The films of the open year. */}
             {openList.total === 0 ? (
               <View style={[styles.listCard, styles.yearEmpty, { backgroundColor: colors.surface, borderColor: colors.borderSoft }]}>
@@ -574,6 +575,15 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+  },
+  // Ends a little above the tab bar, the same gap as under the pinned strip, so rows never touch the bar.
+  listScroll: {
+    marginBottom: 10,
+  },
+  pinnedStrip: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   listCard: {
     marginHorizontal: 12,
