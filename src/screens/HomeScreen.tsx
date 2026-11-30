@@ -400,7 +400,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   // Spare height on tall screens is shared out between the cards instead of all going to the chart.
-  // The cards keep one even gap and sit together at the top. The monthly card takes up spare height (up to a limit),
+  // The cards keep one even gap and sit together at the top. The monthly card takes up spare height (up to 250),
   // and anything left over goes below the last card, never between the cards.
   stack: {
     flex: 1,
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     flexShrink: 1,
     minHeight: 150,
-    maxHeight: 340,
+    maxHeight: 250,
   },
   companionRow: {
     flexDirection: 'row',
