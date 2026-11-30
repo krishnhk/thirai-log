@@ -47,7 +47,7 @@ export default function TheatreDetailScreen({ theatreId }: TheatreDetailScreenPr
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accentText} />
         </View>
       ) : !theatre ? (
         <View style={styles.center}>

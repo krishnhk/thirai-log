@@ -40,7 +40,7 @@ export function ActionButton({
 
   const palette = {
     primary: { bg: colors.primary, border: colors.primary, text: colors.primaryText },
-    outline: { bg: 'transparent', border: `${colors.accent}66`, text: colors.accent },
+    outline: { bg: 'transparent', border: `${colors.accent}66`, text: colors.accentText },
     ghost: { bg: colors.surfaceAlt, border: 'transparent', text: colors.text },
     danger: { bg: `${colors.rose}14`, border: `${colors.rose}55`, text: colors.rose },
   }[variant];

@@ -33,7 +33,7 @@ export function EmptyState({
       ]}
     >
       <View style={[styles.iconWrap, { backgroundColor: colors.accentSoft }]}>
-        <Ionicons name={icon} size={compact ? 18 : 22} color={colors.accent} />
+        <Ionicons name={icon} size={compact ? 18 : 22} color={colors.accentText} />
       </View>
       <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
       {message ? (

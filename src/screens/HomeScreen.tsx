@@ -157,7 +157,7 @@ export default function HomeScreen() {
 
           {loading ? (
             <View style={styles.loading}>
-              <ActivityIndicator color={colors.accent} />
+              <ActivityIndicator color={colors.accentText} />
             </View>
           ) : (
             <View style={styles.stack}>
@@ -172,7 +172,7 @@ export default function HomeScreen() {
               <View style={[cardStyle, styles.companionCard]}>
                 <View style={styles.companionRow}>
                   <View style={styles.companionItem} accessibilityLabel={`solo: ${derived.companion.alone.viewings}`}>
-                    <Ionicons name="person" size={17} color={colors.accent} />
+                    <Ionicons name="person" size={17} color={colors.accentText} />
                     <Text style={[styles.companionLabel, { color: colors.text }]}>Solo</Text>
                     <Text style={[styles.companionValue, { color: colors.coralInk }]}>
                       {derived.companion.alone.viewings}
@@ -183,7 +183,7 @@ export default function HomeScreen() {
                       {derived.companion.company.viewings}
                     </Text>
                     <Text style={[styles.companionLabel, { color: colors.text }]}>Group</Text>
-                    <Ionicons name="people" size={18} color={colors.accent} />
+                    <Ionicons name="people" size={18} color={colors.accentText} />
                   </View>
                 </View>
                 {/* Solo grows from the left edge and Group from the right edge, and they meet at their shares. */}
@@ -238,7 +238,7 @@ export default function HomeScreen() {
                   the line follows what you spent each month. Before that, it follows the movies watched. */}
               <View style={[cardStyle, derived.hasActivity && styles.monthCard]}>
                 <View style={styles.cardHead}>
-                  <Ionicons name={derived.hasSpend ? 'cash' : 'bar-chart'} size={15} color={colors.accent} />
+                  <Ionicons name={derived.hasSpend ? 'cash' : 'bar-chart'} size={15} color={colors.accentText} />
                   <Text style={[styles.monthTitle, { color: colors.text }]}>
                     {derived.hasSpend ? 'Monthly spending' : 'Monthly activity'}
                   </Text>
