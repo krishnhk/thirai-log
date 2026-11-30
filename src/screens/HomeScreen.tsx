@@ -11,6 +11,7 @@ import { companionStats } from '../lib/stats';
 import { BrandMark } from '../components/BrandMark';
 import { MonthTrend } from '../components/MonthTrend';
 import { ProgressRing } from '../components/ProgressRing';
+import { useRiseOnOpen } from '../hooks/useRiseOnOpen';
 
 // One illustration per theme, each blended into its own page colour (transparent edges).
 const HERO_ART_DARK = require('../../assets/images/hero-cinema-dark.png');
@@ -66,6 +67,13 @@ export default function HomeScreen() {
       hasActivity: monthlyCounts.some((count) => count > 0),
     };
   }, [library, year]);
+
+  // The Solo and Group bar and the Bucket list ring fill from empty when the numbers first appear.
+  const rise = useRiseOnOpen(!loading);
+  const soloCount = derived.companion.alone.viewings;
+  const groupCount = derived.companion.company.viewings;
+  const hasCompanion = soloCount + groupCount > 0;
+  const soloShare = hasCompanion ? soloCount / (soloCount + groupCount) : 0;
 
   const progressPct =
     derived.bucketTotal > 0 ? Math.round((derived.bucketWatched / derived.bucketTotal) * 100) : 0;
@@ -178,11 +186,19 @@ export default function HomeScreen() {
                     <Ionicons name="people" size={18} color={colors.accent} />
                   </View>
                 </View>
+                {/* Solo grows from the left edge and Group from the right edge, and they meet at their shares. */}
                 <View style={[styles.splitBar, { backgroundColor: colors.border }]}>
-                  <View style={{ flex: Math.max(derived.companion.alone.viewings, 0.0001), backgroundColor: colors.iconSoft }} />
-                  <View style={styles.splitGap} />
                   <View
-                    style={{ flex: Math.max(derived.companion.company.viewings, 0.0001), backgroundColor: colors.accent }}
+                    style={[
+                      styles.splitSolo,
+                      { width: `${soloShare * rise * 100}%`, backgroundColor: colors.iconSoft, borderColor: colors.border },
+                    ]}
+                  />
+                  <View
+                    style={[
+                      styles.splitGroup,
+                      { width: `${(1 - soloShare) * (hasCompanion ? 1 : 0) * rise * 100}%`, backgroundColor: colors.accent, borderColor: colors.border },
+                    ]}
                   />
                 </View>
               </View>
@@ -201,11 +217,11 @@ export default function HomeScreen() {
                 <ProgressRing
                   size={48}
                   stroke={6}
-                  progress={progressPct / 100}
+                  progress={(progressPct / 100) * rise}
                   color={colors.primary}
                   trackColor={colors.border}
                 >
-                  <Text style={[styles.ringText, { color: colors.text }]}>{progressPct}%</Text>
+                  <Text style={[styles.ringText, { color: colors.text }]}>{Math.round(progressPct * rise)}%</Text>
                 </ProgressRing>
                 <View style={styles.bucketText}>
                   <Text style={[styles.bucketTitle, { color: colors.text }]}>Bucket list</Text>
@@ -462,8 +478,19 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     overflow: 'hidden',
   },
-  splitGap: {
-    width: 3,
+  splitSolo: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    borderRightWidth: 1.5,
+  },
+  splitGroup: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    bottom: 0,
+    borderLeftWidth: 1.5,
   },
   companionLabel: {
     fontSize: 14,

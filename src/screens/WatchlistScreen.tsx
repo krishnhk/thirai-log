@@ -1,8 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
   Image,
   Modal,
   Pressable,
@@ -13,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INPUT_RESET, SPACE, RADIUS, NUMBER_FONT, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
@@ -79,34 +77,6 @@ export default function WatchlistScreen() {
     };
   }, [library.annual, openYear]);
   const openPct = openList.total > 0 ? openList.watched / openList.total : 0;
-
-  // The ring fills from empty to the watched share each time the page is opened, a year is picked, or the
-  // films finish loading.
-  const [ringValue] = useState(() => new Animated.Value(0));
-  const [ringProgress, setRingProgress] = useState(0);
-  const [openedAt, setOpenedAt] = useState(0);
-  useFocusEffect(
-    useCallback(() => {
-      setOpenedAt((tick) => tick + 1);
-    }, [])
-  );
-  useEffect(() => {
-    const id = ringValue.addListener(({ value }) => setRingProgress(value));
-    return () => ringValue.removeListener(id);
-  }, [ringValue]);
-  useEffect(() => {
-    ringValue.stopAnimation();
-    ringValue.setValue(0);
-    const animation = Animated.timing(ringValue, {
-      toValue: openPct,
-      duration: 900,
-      delay: 120,
-      easing: Easing.out(Easing.cubic),
-      useNativeDriver: false,
-    });
-    animation.start();
-    return () => animation.stop();
-  }, [openPct, openYear, openedAt, ringValue]);
 
   // With no films in any year the screen is just a big call to action.
   const noWatchlist = library.annual.every((list) => list.movies.length === 0);
@@ -267,7 +237,7 @@ export default function WatchlistScreen() {
                 <ProgressRing
                   size={28}
                   stroke={4}
-                  progress={ringProgress}
+                  progress={openPct}
                   color={colors.primary}
                   trackColor={colors.coralSoft}
                 />
