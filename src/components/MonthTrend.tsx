@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTheme } from '../theme';
 
 interface MonthTrendProps {
@@ -27,13 +27,35 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
   const { colors } = useTheme();
   const max = Math.max(1, ...values);
 
+  // When the card first appears the bars rise from nothing to their heights, one after another from January.
+  const [grow] = useState(() => values.map(() => new Animated.Value(0)));
+  useEffect(() => {
+    const animation = Animated.stagger(
+      35,
+      grow.map((value) =>
+        Animated.timing(value, {
+          toValue: 1,
+          duration: 700,
+          easing: Easing.out(Easing.cubic),
+          useNativeDriver: false,
+        })
+      )
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [grow]);
+
   return (
     <View style={fill ? styles.fillWrap : undefined}>
       <View style={[styles.bars, fill ? styles.barsFill : { height }]}>
         {values.map((value, index) => {
           const active = index === selectedIndex;
           // A share of the bar area, so the bars follow the height the card is given.
-          const barHeight = `${Math.round((value / max) * 94)}%` as const;
+          const target = Math.round((value / max) * 94);
+          const barHeight = (grow[index] ?? new Animated.Value(1)).interpolate({
+            inputRange: [0, 1],
+            outputRange: ['0%', `${target}%`],
+          });
           return (
             <Pressable
               key={`bar-${index}`}
@@ -43,7 +65,7 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
               accessibilityLabel={`${labels[index]}: ${value}`}
               style={styles.column}
             >
-              <View
+              <Animated.View
                 style={{
                   width: BAR_WIDTH,
                   height: barHeight,
