@@ -33,7 +33,7 @@ const styles = StyleSheet.create({
   pill: {
     position: 'absolute',
     right: 16,
-    bottom: 16,
+    bottom: 40,
     minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
