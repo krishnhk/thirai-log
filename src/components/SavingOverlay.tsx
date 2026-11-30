@@ -23,7 +23,7 @@ export function SavingOverlay({ visible, label = 'Saving…' }: SavingOverlayPro
       accessibilityLabel={label}
     >
       <View style={[styles.card, { backgroundColor: colors.background, borderColor: colors.borderSoft }]}>
-        <ActivityIndicator size="large" color={colors.accent} />
+        <ActivityIndicator size="large" color={colors.accentText} />
         <Text style={[styles.label, { color: colors.text }]}>{label}</Text>
       </View>
     </View>

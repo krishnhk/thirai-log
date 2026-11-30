@@ -55,7 +55,7 @@ export default function FilmDetailScreen({ filmId }: FilmDetailScreenProps) {
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accentText} />
         </View>
       ) : !film ? (
         <View style={styles.center}>
@@ -124,10 +124,12 @@ export default function FilmDetailScreen({ filmId }: FilmDetailScreenProps) {
                       ) : null}
                     </View>
                     {entry.companion ? (
-                      <View style={[styles.tag, { backgroundColor: colors.coralSoft }]}>
-                        <Text style={[styles.tagText, { color: colors.coralInk }]}>
-                          {COMPANION_LABELS[entry.companion]}
-                        </Text>
+                      <View accessible accessibilityLabel={COMPANION_LABELS[entry.companion]}>
+                        <Ionicons
+                          name={entry.companion === 'alone' ? 'person' : 'people'}
+                          size={19}
+                          color={colors.iconSoft}
+                        />
                       </View>
                     ) : null}
                   </Pressable>
@@ -248,16 +250,5 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     fontWeight: '500',
     marginTop: 1,
-  },
-  tag: {
-    paddingHorizontal: 8,
-    height: 20,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  tagText: {
-    fontSize: 11,
-    fontWeight: '800',
   },
 });

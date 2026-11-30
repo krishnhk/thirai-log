@@ -35,7 +35,7 @@ export function YearStrip({ label, value, lead, year, canPrev, canNext, onPrev, 
         (pressed || !enabled) && { opacity: 0.4 },
       ]}
     >
-      <Ionicons name={dir === 'back' ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.accent} />
+      <Ionicons name={dir === 'back' ? 'chevron-back' : 'chevron-forward'} size={16} color={colors.accentText} />
     </Pressable>
   );
 

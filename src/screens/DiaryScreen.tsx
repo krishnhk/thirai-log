@@ -159,7 +159,7 @@ export default function DiaryScreen() {
       >
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.accentText} />
           </View>
         ) : !hasEntries ? (
           <View style={styles.emptyWrap}>
@@ -188,7 +188,6 @@ export default function DiaryScreen() {
 
                     {monthGroup.entries.map((entry, entryIndex) => {
                       const date = toDate(entry.watchedAt);
-                      const rating = typeof entry.rating === 'number' ? entry.rating : 0;
                       const place = theatreDisplay(entry, library.theatres);
                       return (
                         <Pressable
@@ -226,7 +225,7 @@ export default function DiaryScreen() {
                             <Text style={[styles.title, { color: colors.text }]} numberOfLines={2}>
                               {entry.title}
                             </Text>
-                            {place || rating > 0 ? (
+                            {place ? (
                               <View style={styles.line}>
                                 {place ? (
                                   <>
@@ -238,14 +237,6 @@ export default function DiaryScreen() {
                                       {place.name}
                                     </Text>
                                   </>
-                                ) : null}
-                                {rating > 0 ? (
-                                  <View style={styles.rating}>
-                                    <Ionicons name="star" size={11} color={colors.star} />
-                                    <Text style={[styles.ratingText, { color: colors.textMuted }]}>
-                                      {rating.toFixed(1)}
-                                    </Text>
-                                  </View>
                                 ) : null}
                               </View>
                             ) : null}
@@ -393,18 +384,6 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     fontWeight: '500',
     opacity: 0.85,
-  },
-  rating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-    marginLeft: 4,
-  },
-  ratingText: {
-    fontSize: 12.5,
-    lineHeight: 16,
-    fontWeight: '700',
-    fontVariant: ['tabular-nums'],
   },
   notes: {
     fontSize: 11.5,

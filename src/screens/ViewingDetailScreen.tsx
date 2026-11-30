@@ -70,14 +70,15 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
     });
   };
 
-  // The poster runs edge to edge across the top and fades into the page; the title overlaps the fade.
-  const heroHeight = Math.round(Math.min(height * 0.44, width * 1.25));
+  // The poster runs edge to edge across the top and takes the height the details below do not need, so it is
+  // seen clearly; only its last edge softens into the page, and the title and details start below it.
+  const heroHeight = Math.round(Math.max(280, Math.min(height - (showDone ? 470 : 380), width * 1.5)));
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accentText} />
         </View>
       ) : !entry ? (
         <View style={styles.center}>
@@ -97,7 +98,7 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
             />
             <LinearGradient
               colors={[`${colors.background}00`, `${colors.background}D9`, colors.background]}
-              locations={[0, 0.7, 1]}
+              locations={[0, 0.6, 1]}
               style={styles.heroFade}
               pointerEvents="none"
             />
@@ -156,12 +157,12 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
                 accessibilityLabel={`Edit ${entry.title}`}
                 style={({ pressed }) => [
                   styles.actionButton,
-                  { borderColor: colors.accent },
+                  { borderColor: colors.border },
                   pressed && { opacity: 0.6 },
                 ]}
               >
-                <EditIcon size={15} color={colors.accent} />
-                <Text style={[styles.actionLabel, { color: colors.accent }]}>Edit</Text>
+                <EditIcon size={15} color={colors.text} />
+                <Text style={[styles.actionLabel, { color: colors.text }]}>Edit</Text>
               </Pressable>
               <Pressable
                 onPress={handleDelete}
@@ -182,19 +183,16 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
         </ScrollView>
       )}
 
-      {/* Round back button over the poster. */}
+      {/* A bare back arrow over the poster; a soft shadow keeps it readable on any artwork. */}
       {!loading && entry ? (
         <Pressable
           onPress={() => (router.canGoBack() ? router.back() : router.navigate('/diary'))}
           accessibilityRole="button"
           accessibilityLabel="Back"
-          style={({ pressed }) => [
-            styles.backFloat,
-            { top: insets.top + 10, backgroundColor: `${colors.background}B3`, borderColor: colors.borderSoft },
-            pressed && { opacity: 0.7 },
-          ]}
+          hitSlop={8}
+          style={({ pressed }) => [styles.backFloat, { top: insets.top + 10 }, pressed && { opacity: 0.6 }]}
         >
-          <Ionicons name="chevron-back" size={20} color={colors.text} />
+          <Ionicons name="chevron-back" size={26} color="#FFFFFF" style={styles.backIcon} />
         </Pressable>
       ) : null}
 
@@ -238,7 +236,7 @@ function DetailRow({
   return (
     <View style={styles.row}>
       <View style={styles.iconBadge}>
-        <Ionicons name={icon} size={18} color={colors.accent} />
+        <Ionicons name={icon} size={18} color={colors.accentText} />
       </View>
       <View style={styles.rowText}>
         <Text style={[styles.rowLabel, { color: colors.textMuted }]}>{label}</Text>
@@ -291,23 +289,25 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: '60%',
+    height: '16%',
   },
   body: {
-    // Pulled up so the title sits on the fade.
-    marginTop: -44,
+    marginTop: 4,
     paddingHorizontal: 20,
     paddingBottom: 24,
   },
   backFloat: {
     position: 'absolute',
-    left: 16,
+    left: 10,
     width: 40,
     height: 40,
-    borderRadius: 20,
-    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  backIcon: {
+    textShadowColor: 'rgba(0,0,0,0.65)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 5,
   },
   title: {
     ...TYPE.title,

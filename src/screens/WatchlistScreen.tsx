@@ -194,19 +194,19 @@ export default function WatchlistScreen() {
 
       {loading ? (
         <View style={styles.loading}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accentText} />
         </View>
       ) : noWatchlist ? (
         <View style={styles.bigEmpty}>
           <View style={styles.markBox}>
             <Image
               source={require('../../assets/logo/mark-lid.png')}
-              style={[styles.markLayer, { tintColor: colors.accent, opacity: 0.35 }]}
+              style={[styles.markLayer, { tintColor: colors.accentText, opacity: 0.35 }]}
               resizeMode="contain"
             />
             <Image
               source={require('../../assets/logo/mark-iris.png')}
-              style={[styles.markLayer, { tintColor: colors.accent }]}
+              style={[styles.markLayer, { tintColor: colors.accentText }]}
               resizeMode="contain"
             />
           </View>
@@ -278,7 +278,7 @@ export default function WatchlistScreen() {
                       <Text
                         style={[
                           styles.sectionLabel,
-                          { color: section.key === 'next' ? colors.accent : colors.textMuted },
+                          { color: section.key === 'next' ? colors.accentText : colors.textMuted },
                         ]}
                       >
                         {section.label}
@@ -407,7 +407,7 @@ export default function WatchlistScreen() {
                     hitSlop={6}
                     style={({ pressed }) => [styles.stepButton, (pressed || shownYear <= minYear) && { opacity: 0.4 }]}
                   >
-                    <Ionicons name="remove" size={18} color={colors.accent} />
+                    <Ionicons name="remove" size={18} color={colors.accentText} />
                   </Pressable>
                   <Text style={[styles.stepYear, { color: colors.text }]}>{shownYear}</Text>
                   <Pressable
@@ -418,7 +418,7 @@ export default function WatchlistScreen() {
                     hitSlop={6}
                     style={({ pressed }) => [styles.stepButton, (pressed || shownYear >= maxYear) && { opacity: 0.4 }]}
                   >
-                    <Ionicons name="add" size={18} color={colors.accent} />
+                    <Ionicons name="add" size={18} color={colors.accentText} />
                   </Pressable>
                 </View>
               </View>

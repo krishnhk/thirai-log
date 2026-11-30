@@ -133,7 +133,7 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
       />
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
+          <ActivityIndicator color={colors.accentText} />
         </View>
       ) : !item ? (
         <View style={styles.center}>
@@ -187,8 +187,8 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
               accessibilityRole="button"
               style={({ pressed }) => [styles.action, { borderColor: colors.accent }, pressed && { opacity: 0.6 }]}
             >
-              <Ionicons name="arrow-forward" size={16} color={colors.accent} />
-              <Text style={[styles.actionLabel, { color: colors.accent }]}>Move to {year + 1}</Text>
+              <Ionicons name="arrow-forward" size={16} color={colors.accentText} />
+              <Text style={[styles.actionLabel, { color: colors.accentText }]}>Move to {year + 1}</Text>
             </Pressable>
             <Pressable
               onPress={removeMovie}
@@ -199,7 +199,7 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
               <Text style={[styles.actionLabel, { color: colors.rose }]}>Remove</Text>
             </Pressable>
           </View>
-          {busy ? <ActivityIndicator color={colors.accent} style={{ marginTop: SPACE.sm }} /> : null}
+          {busy ? <ActivityIndicator color={colors.accentText} style={{ marginTop: SPACE.sm }} /> : null}
         </ScrollView>
       )}
     </View>

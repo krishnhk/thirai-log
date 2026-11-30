@@ -1,29 +1,96 @@
 import React, { useMemo } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { SPACE, RADIUS, NUMBER_FONT, SERIF, TYPE, useTheme } from '../theme';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SPACE, NUMBER_FONT, SERIF, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
-import { resolvePoster, type ViewingEntry } from '../lib/library';
-import { formatDate, toDate } from '../lib/format';
+import type { ViewingEntry } from '../lib/library';
+import { toDate } from '../lib/format';
 import { companionStats } from '../lib/stats';
 import { AppHeader } from '../components/AppHeader';
-import { Card } from '../components/Card';
 import { EmptyState } from '../components/EmptyState';
-import { Poster } from '../components/Poster';
-import { RatingStars } from '../components/RatingStars';
 
-/** One of the small cards under the hero number: a value and a short label. */
-function StatCard({ label, value, small }: { label: string; value: string | number; small?: boolean }) {
-  const { colors } = useTheme();
+/**
+ * A half circle cut into the left or right edge of the ticket. It is the page colour with a thin outline on its
+ * curved side, and it covers the card's own border across its mouth, so the notch reads as a clean bite out of the card.
+ */
+function SideNotch({ side, r, bg, line }: { side: 'left' | 'right'; r: number; bg: string; line: string }) {
   return (
     <View
-      style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.borderSoft }]}
-      accessibilityLabel={`${label}: ${value}`}
+      pointerEvents="none"
+      style={{ position: 'absolute', top: 0, height: 2 * r, width: r + 1, overflow: 'hidden', [side]: -1 }}
     >
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          width: 2 * r,
+          height: 2 * r,
+          borderRadius: r,
+          backgroundColor: bg,
+          borderWidth: 1,
+          borderColor: line,
+          [side]: -r + 0.5,
+        }}
+      />
+    </View>
+  );
+}
+
+/** The same bite, cut into the top or bottom edge of a stub, centred on the tear line. */
+function EndNotch({ side, r, left, bg, line }: { side: 'top' | 'bottom'; r: number; left: number; bg: string; line: string }) {
+  return (
+    <View
+      pointerEvents="none"
+      style={{ position: 'absolute', left, width: 2 * r, height: r + 1, overflow: 'hidden', [side]: -1 }}
+    >
+      <View
+        style={{
+          position: 'absolute',
+          left: 0,
+          width: 2 * r,
+          height: 2 * r,
+          borderRadius: r,
+          backgroundColor: bg,
+          borderWidth: 1,
+          borderColor: line,
+          [side]: -r + 0.5,
+        }}
+      />
+    </View>
+  );
+}
+
+/** A figure on the lower half of the ticket: a value over a short label, with no box of its own. */
+function TicketFigure({ label, value, small }: { label: string; value: string | number; small?: boolean }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.figure} accessibilityLabel={`${label}: ${value}`} accessible>
       <Text style={[styles.statValue, small && styles.statValueSmall, { color: colors.text }]} numberOfLines={1}>
         {value}
       </Text>
       <Text style={[styles.statLabel, { color: colors.textMuted }]}>{label}</Text>
+    </View>
+  );
+}
+
+/** One figure on a year stub: a small label over the value. */
+function StubFigure({
+  label,
+  value,
+  small,
+  wide,
+}: {
+  label: string;
+  value: string | number;
+  small?: boolean;
+  wide?: boolean;
+}) {
+  const { colors } = useTheme();
+  return (
+    <View style={wide ? styles.stubFigureWide : styles.stubFigure}>
+      <Text style={[styles.stubLabel, { color: colors.textMuted }]}>{label}</Text>
+      <Text style={[styles.stubValue, small && styles.stubValueSmall, { color: colors.text }]} numberOfLines={1}>
+        {value}
+      </Text>
     </View>
   );
 }
@@ -53,17 +120,6 @@ export default function StatisticsScreen() {
       (filmsByYear[date.getFullYear()] ??= new Set<string>()).add(entry.movieId || entry.title.toLowerCase());
     });
 
-    const topRated: ViewingEntry[] = [];
-    const seenTop = new Set<string>();
-    [...entries]
-      .filter((entry) => typeof entry.rating === 'number' && (entry.rating ?? 0) > 0)
-      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0))
-      .forEach((entry) => {
-        if (seenTop.has(entry.movieId)) return;
-        seenTop.add(entry.movieId);
-        topRated.push(entry);
-      });
-
     return {
       films: uniqueMap.size,
       visits: entries.length,
@@ -77,7 +133,6 @@ export default function StatisticsScreen() {
       visitsOverYear: Object.entries(visitsByYear)
         .map(([label, value]) => ({ label, value }))
         .sort((a, b) => Number(a.label) - Number(b.label)),
-      topRated: topRated.slice(0, 5),
     };
   }, [library]);
 
@@ -115,7 +170,7 @@ export default function StatisticsScreen() {
       >
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.accentText} />
           </View>
         ) : stats.visits === 0 ? (
           <View style={styles.emptyWrap}>
@@ -127,22 +182,42 @@ export default function StatisticsScreen() {
           </View>
         ) : (
           <>
-            <View style={styles.hero}>
-              <Text style={[styles.heroLabel, { color: colors.textMuted }]}>FILMS WATCHED</Text>
-              <Text style={[styles.heroNumber, { color: colors.text }]} accessibilityLabel={`${stats.films} films watched`}>
-                {stats.films}
-              </Text>
-              <Text style={[styles.heroSub, { color: colors.textMuted }]}>
-                in {stats.visits} theatre {stats.visits === 1 ? 'visit' : 'visits'}
-              </Text>
-            </View>
+            {/* One big ticket: the films and visits on the top half, a tear line, then Solo, Group and Spent. */}
+            <View style={[styles.ticket, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              {/* The top half is cinema red, like the year end of each stub below. It ends exactly on the tear line. */}
+              <View style={[styles.ticketTop, { backgroundColor: colors.accent }]}>
+                <View style={styles.hero}>
+                  <Text style={[styles.heroLabel, { color: colors.onAccent, opacity: 0.8 }]}>FILMS WATCHED</Text>
+                  <Text
+                    style={[styles.heroNumber, { color: colors.onAccent }]}
+                    accessibilityLabel={`${stats.films} films watched`}
+                  >
+                    {stats.films}
+                  </Text>
+                  <Text style={[styles.heroSub, { color: colors.onAccent, opacity: 0.85 }]}>
+                    in {stats.visits} theatre {stats.visits === 1 ? 'visit' : 'visits'}
+                  </Text>
+                </View>
+              </View>
 
-            <View style={styles.trio}>
-              <StatCard label="SOLO" value={companion.alone.viewings} />
-              <StatCard label="GROUP" value={companion.company.viewings} />
-              {hasSpend ? (
-                <StatCard label="SPENT" value={`₹${stats.spentTotal.toLocaleString('en-IN')}`} small />
-              ) : null}
+              {/* The tear line sits on the edge of the red, with a notch cut into each side at that height. */}
+              <View style={styles.tear}>
+                <SideNotch side="left" r={9} bg={colors.background} line={colors.border} />
+                <View style={styles.dashes}>
+                  {Array.from({ length: 26 }, (_, index) => (
+                    <View key={index} style={[styles.dash, { backgroundColor: colors.border }]} />
+                  ))}
+                </View>
+                <SideNotch side="right" r={9} bg={colors.background} line={colors.border} />
+              </View>
+
+              <View style={styles.trio}>
+                <TicketFigure label="SOLO" value={companion.alone.viewings} />
+                <TicketFigure label="GROUP" value={companion.company.viewings} />
+                {hasSpend ? (
+                  <TicketFigure label="SPENT" value={`₹${stats.spentTotal.toLocaleString('en-IN')}`} small />
+                ) : null}
+              </View>
             </View>
             {companion.unanswered > 0 ? (
               <Text style={[styles.unansweredNote, { color: colors.textMuted }]}>
@@ -152,64 +227,42 @@ export default function StatisticsScreen() {
             ) : null}
 
             <Text style={[styles.sectionTitle, { color: colors.text }]}>By year</Text>
-            <Card style={styles.section}>
-              <View style={styles.tableHead}>
-                <Text style={[styles.th, styles.colYear, { color: colors.textMuted }]}>YEAR</Text>
-                <Text style={[styles.th, styles.colNum, { color: colors.textMuted }]}>MOVIES</Text>
-                <Text style={[styles.th, styles.colNum, { color: colors.textMuted }]}>VISITS</Text>
-                {hasSpend ? (
-                  <Text style={[styles.th, styles.colSpent, { color: colors.textMuted }]}>SPENT</Text>
-                ) : null}
-              </View>
-              {yearRows.map((row) => (
-                <View key={row.year} style={[styles.tableRow, { borderTopColor: colors.borderSoft }]}>
-                  <Text style={[styles.tdYear, styles.colYear, { color: colors.text }]}>{row.year}</Text>
-                  <Text style={[styles.td, styles.colNum, { color: colors.text }]}>{row.films}</Text>
-                  <Text style={[styles.td, styles.colNum, { color: colors.text }]}>{row.visits}</Text>
+            {/* One stub per year, newest first: the year on the tear-off end, then movies, visits and spent. */}
+            {yearRows.map((row) => (
+              <View
+                key={row.year}
+                style={[styles.stub, { backgroundColor: colors.surface, borderColor: colors.border }]}
+                accessible
+                accessibilityLabel={`${row.year}: ${row.films} movies, ${row.visits} visits${
+                  row.spent !== undefined ? `, ${row.spent.toLocaleString('en-IN')} rupees spent` : ''
+                }`}
+              >
+                <View style={[styles.stubYear, { backgroundColor: colors.accent }]}>
+                  <Text style={[styles.stubYearText, { color: colors.onAccent }]}>{row.year}</Text>
+                </View>
+                <View style={styles.stubCut}>
+                  <EndNotch side="top" r={8} left={-7} bg={colors.background} line={colors.border} />
+                  <View style={styles.stubDashes}>
+                    {Array.from({ length: 5 }, (_, index) => (
+                      <View key={index} style={[styles.stubDash, { backgroundColor: colors.border }]} />
+                    ))}
+                  </View>
+                  <EndNotch side="bottom" r={8} left={-7} bg={colors.background} line={colors.border} />
+                </View>
+                <View style={styles.stubBody}>
+                  <StubFigure label="MOVIES" value={row.films} />
+                  <StubFigure label="VISITS" value={row.visits} />
                   {hasSpend ? (
-                    <Text style={[styles.td, styles.colSpent, { color: colors.text }]}>
-                      {row.spent !== undefined ? `₹${row.spent.toLocaleString('en-IN')}` : '—'}
-                    </Text>
+                    <StubFigure
+                      label="SPENT"
+                      value={row.spent !== undefined ? `₹${row.spent.toLocaleString('en-IN')}` : '—'}
+                      small
+                      wide
+                    />
                   ) : null}
                 </View>
-              ))}
-            </Card>
-
-            {stats.topRated.length > 0 ? (
-              <View style={styles.section}>
-                <View style={styles.cardHeader}>
-                  <Text style={[styles.cardTitle, { color: colors.text }]}>Highest rated</Text>
-                  <RatingStars value={5} size={13} />
-                </View>
-                {stats.topRated.map((entry) => (
-                  <Pressable
-                    key={entry.id}
-                    onPress={() => router.navigate({ pathname: '/log', params: { editEntryId: entry.id } })}
-                    style={({ pressed }) => [
-                      styles.favRow,
-                      { backgroundColor: colors.surface, borderColor: colors.borderSoft },
-                      pressed && { opacity: 0.8 },
-                    ]}
-                  >
-                    <Poster
-                      uri={resolvePoster(library, entry.movieId, entry.title)}
-                      title={entry.title}
-                      width={36}
-                      radius={RADIUS.md}
-                    />
-                    <View style={styles.favText}>
-                      <Text style={[styles.favTitle, { color: colors.text }]} numberOfLines={1}>
-                        {entry.title}
-                      </Text>
-                      <Text style={[styles.favMeta, { color: colors.textMuted }]}>
-                        {formatDate(entry.watchedAt)}
-                      </Text>
-                    </View>
-                    <RatingStars value={entry.rating ?? 0} size={12} showValue />
-                  </Pressable>
-                ))}
               </View>
-            ) : null}
+            ))}
           </>
         )}
       </ScrollView>
@@ -228,10 +281,20 @@ const styles = StyleSheet.create({
   emptyWrap: {
     paddingHorizontal: 12,
   },
+  ticket: {
+    marginHorizontal: 12,
+    marginTop: 8,
+    borderRadius: 22,
+    borderWidth: 1,
+  },
+  ticketTop: {
+    borderTopLeftRadius: 21,
+    borderTopRightRadius: 21,
+  },
   hero: {
     alignItems: 'center',
-    marginTop: 14,
-    marginBottom: 14,
+    paddingTop: 16,
+    paddingBottom: 10,
   },
   heroLabel: {
     ...TYPE.eyebrow,
@@ -250,24 +313,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  tear: {
+    height: 18,
+    marginTop: -9,
+    justifyContent: 'center',
+  },
+  dashes: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginHorizontal: 20,
+  },
+  dash: {
+    width: 6,
+    height: 2,
+    borderRadius: 1,
+  },
   trio: {
     flexDirection: 'row',
     gap: 8,
     paddingHorizontal: 12,
+    paddingTop: 2,
+    paddingBottom: 14,
   },
-  statCard: {
+  figure: {
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 6,
-    borderRadius: 16,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#1A2A42',
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-    elevation: 1,
   },
   statValue: {
     fontFamily: NUMBER_FONT,
@@ -301,80 +372,74 @@ const styles = StyleSheet.create({
     marginTop: 18,
     marginBottom: 8,
   },
-  tableHead: {
+  stub: {
     flexDirection: 'row',
-    paddingBottom: 6,
+    alignItems: 'stretch',
+    marginHorizontal: 12,
+    marginBottom: 10,
+    borderRadius: 16,
+    borderWidth: 1,
   },
-  th: {
+  stubYear: {
+    borderTopLeftRadius: 15,
+    borderBottomLeftRadius: 15,
+    width: 78,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+  },
+  stubYearText: {
+    fontFamily: NUMBER_FONT,
+    fontSize: 18,
+    fontWeight: '400',
+    fontVariant: ['tabular-nums'],
+  },
+  stubCut: {
+    width: 2,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  stubDashes: {
+    flex: 1,
+    // Starts below the top notch and ends above the bottom one, so no dash pokes into a cut-out.
+    paddingVertical: 14,
+    justifyContent: 'space-evenly',
+    alignItems: 'center',
+  },
+  stubDash: {
+    width: 2,
+    height: 5,
+    borderRadius: 1,
+  },
+  stubBody: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  stubFigure: {
+    flex: 1,
+    minWidth: 0,
+  },
+  stubFigureWide: {
+    flex: 1.6,
+    minWidth: 0,
+  },
+  stubLabel: {
     ...TYPE.eyebrow,
     fontSize: 9,
     letterSpacing: 1,
   },
-  tableRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 11,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  tdYear: {
+  stubValue: {
     fontFamily: NUMBER_FONT,
-    fontSize: 17,
-    fontWeight: '400',
-  },
-  td: {
-    fontFamily: NUMBER_FONT,
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 18,
+    lineHeight: 26,
     fontWeight: '400',
     fontVariant: ['tabular-nums'],
   },
-  colYear: {
-    flex: 1.1,
-  },
-  colNum: {
-    flex: 1,
-  },
-  colSpent: {
-    flex: 1.5,
-    textAlign: 'right',
-  },
-  section: {
-    marginHorizontal: 12,
-    marginBottom: 10,
-  },
-  cardHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: SPACE.sm,
-  },
-  cardTitle: {
-    ...TYPE.heading,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  cardMeta: {
-    ...TYPE.eyebrow,
-    fontSize: 10,
-  },
-  favRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 8,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    marginBottom: 6,
-  },
-  favText: {
-    flex: 1,
-  },
-  favTitle: {
-    ...TYPE.small,
-    fontWeight: '700',
-  },
-  favMeta: {
-    ...TYPE.caption,
-    marginTop: 2,
+  stubValueSmall: {
+    fontSize: 14,
   },
 });

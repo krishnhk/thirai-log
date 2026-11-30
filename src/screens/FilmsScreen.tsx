@@ -100,7 +100,7 @@ export default function FilmsScreen() {
 
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.accentText} />
           </View>
         ) : films.length === 0 ? (
           <View style={styles.pad}>

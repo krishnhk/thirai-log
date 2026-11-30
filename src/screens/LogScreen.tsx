@@ -66,7 +66,7 @@ export default function LogScreen() {
   const [companion, setCompanion] = useState<Companion | undefined>(undefined);
   const [companionError, setCompanionError] = useState(false);
   const [theatreError, setTheatreError] = useState(false);
-  // The total price of the viewing, as typed. Optional.
+  // The total price of the viewing, as typed. Optional: empty counts as 0.
   const [priceText, setPriceText] = useState('');
   // True when an entry saved before the question existed is being edited.
   const [unansweredOld, setUnansweredOld] = useState(false);
@@ -241,8 +241,9 @@ export default function LogScreen() {
 
     // Price is optional; when something is typed it has to be a number.
     const typedPrice = priceText.replace(/,/g, '').trim();
-    const price = typedPrice === '' ? undefined : Number(typedPrice);
-    if (price !== undefined && (!Number.isFinite(price) || price < 0)) {
+    // Left empty, the amount is 0.
+    const price = typedPrice === '' ? 0 : Number(typedPrice);
+    if (!Number.isFinite(price) || price < 0) {
       setBanner({ type: 'error', text: 'Enter the price as a number, for example 250.' });
       return;
     }
@@ -328,7 +329,7 @@ export default function LogScreen() {
     theatre.trim() === (editedEntry.theatre ?? '').trim() &&
     theatreId === editedEntry.theatreId &&
     companion === editedEntry.companion &&
-    (priceText.replace(/,/g, '').trim() === '' ? undefined : Number(priceText.replace(/,/g, '').trim())) === editedEntry.price &&
+    (priceText.replace(/,/g, '').trim() === '' ? 0 : Number(priceText.replace(/,/g, '').trim())) === (editedEntry.price ?? 0) &&
     selected.posterPath === resolvePoster(library, editedEntry.movieId, editedEntry.title);
 
   const isPicked = selected !== null && query === selected.title;
@@ -415,7 +416,7 @@ export default function LogScreen() {
               },
             ]}
           >
-            <Ionicons name="search" size={18} color={colors.accent} />
+            <Ionicons name="search" size={18} color={colors.accentText} />
             <TextInput
               value={query}
               onChangeText={(text) => {
@@ -468,7 +469,7 @@ export default function LogScreen() {
                       </Text>
                     ) : null}
                   </View>
-                  <Ionicons name="add-circle" size={22} color={colors.accent} />
+                  <Ionicons name="add-circle" size={22} color={colors.accentText} />
                 </Pressable>
               ))}
 
@@ -477,7 +478,7 @@ export default function LogScreen() {
                   onPress={addManually}
                   style={({ pressed }) => [styles.manualRow, { borderColor: colors.border }, pressed && { opacity: 0.7 }]}
                 >
-                  <Ionicons name="add-circle-outline" size={17} color={colors.accent} />
+                  <Ionicons name="add-circle-outline" size={17} color={colors.accentText} />
                   <Text style={[styles.manualText, { color: colors.text }]} numberOfLines={1}>
                     Add “{query.trim()}” manually
                   </Text>
@@ -551,7 +552,7 @@ export default function LogScreen() {
                   setPriceText(text.replace(/[^0-9.,]/g, ''));
                   setBanner(null);
                 }}
-                placeholder="e.g. 250"
+                placeholder="0"
                 placeholderTextColor={colors.textMuted}
                 keyboardType="decimal-pad"
                 accessibilityLabel="Amount spent, optional"
@@ -591,7 +592,7 @@ export default function LogScreen() {
 
         {loading ? (
           <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
+            <ActivityIndicator color={colors.accentText} />
           </View>
         ) : null}
       </ScrollView>
