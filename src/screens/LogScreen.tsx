@@ -616,17 +616,20 @@ export default function LogScreen() {
           },
         ]}
       >
-        {editingId ? (
-          <ActionButton label="Cancel" variant="outline" onPress={handleCancel} style={styles.footerCancel} />
-        ) : null}
-        <ActionButton
-          label={editingId ? 'Update viewing' : 'Save to diary'}
-          icon="checkmark"
-          onPress={handleSave}
-          loading={saving}
-          disabled={unchanged}
-          style={styles.footerSave}
-        />
+        {/* The buttons keep the same width as the form above, centred, instead of stretching across a wide window. */}
+        <View style={styles.footerInner}>
+          {editingId ? (
+            <ActionButton label="Cancel" variant="outline" onPress={handleCancel} style={styles.footerCancel} />
+          ) : null}
+          <ActionButton
+            label={editingId ? 'Update viewing' : 'Save to diary'}
+            icon="checkmark"
+            onPress={handleSave}
+            loading={saving}
+            disabled={unchanged}
+            style={styles.footerSave}
+          />
+        </View>
       </View>
       <SavingOverlay visible={saving} />
     </KeyboardAvoidingView>
@@ -919,11 +922,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   footer: {
-    flexDirection: 'row',
-    gap: SPACE.sm,
     paddingHorizontal: 12,
     paddingTop: SPACE.sm + 2,
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  footerInner: {
+    flexDirection: 'row',
+    gap: SPACE.sm,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   footerCancel: {
     flex: 0.4,
