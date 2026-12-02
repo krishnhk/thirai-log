@@ -4,13 +4,14 @@ import { TabBar } from '../../navigation/TabBar';
 
 // Visible tabs: / , /diary, /watchlist, /library, /settings. The log route stays registered (other screens
 // navigate to it) but the custom TabBar filters it out, so it has no button in the bar.
-// The app always opens on Home, and the Android back button from another tab goes back to Home.
+// The app always opens on Home. The Android back button goes back to the tab you came from, so Back from Log
+// returns to the Diary when it was opened from the Diary, and to Home when it was opened from Home.
 export const unstable_settings = { initialRouteName: 'index' };
 
 export default function TabsLayout() {
   return (
     <Tabs
-      backBehavior="initialRoute"
+      backBehavior="history"
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{
         headerShown: false,

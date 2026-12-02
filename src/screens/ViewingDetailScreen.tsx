@@ -10,7 +10,6 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RADIUS, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
@@ -70,9 +69,15 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
     });
   };
 
-  // The poster runs edge to edge across the top and takes the height the details below do not need, so it is
-  // seen clearly; only its last edge softens into the page, and the title and details start below it.
-  const heroHeight = Math.round(Math.max(280, Math.min(height - (showDone ? 470 : 380), width * 1.5)));
+  // The whole poster floats as a rounded card. It takes the height the details below do not need, at its true 2:3
+  // shape, so nothing is cut off.
+  const topPad = insets.top + 56;
+  const bottomPad = 30;
+  const heroHeight = Math.round(Math.max(300, Math.min(height - (showDone ? 470 : 380), 520)));
+  const posterH = heroHeight - topPad - bottomPad;
+  const posterW = Math.round(Math.min(posterH / 1.5, width * 0.64));
+  const posterHeight = Math.round(posterW * 1.5);
+  const frameLeft = Math.round((width - posterW) / 2);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -88,19 +93,13 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          <View style={{ height: heroHeight }}>
+          <View style={{ height: topPad + posterHeight + bottomPad }}>
             <Poster
               uri={resolvePoster(library, entry.movieId, entry.title)}
               title={entry.title}
-              width={width}
-              radius={0}
-              style={{ height: heroHeight, borderWidth: 0 }}
-            />
-            <LinearGradient
-              colors={[`${colors.background}00`, `${colors.background}D9`, colors.background]}
-              locations={[0, 0.6, 1]}
-              style={styles.heroFade}
-              pointerEvents="none"
+              width={posterW}
+              radius={12}
+              style={[styles.posterCard, { top: topPad, left: frameLeft, borderColor: colors.border }]}
             />
           </View>
 
@@ -192,7 +191,7 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
           hitSlop={8}
           style={({ pressed }) => [styles.backFloat, { top: insets.top + 10 }, pressed && { opacity: 0.6 }]}
         >
-          <Ionicons name="chevron-back" size={26} color="#FFFFFF" style={styles.backIcon} />
+          <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
       ) : null}
 
@@ -284,15 +283,17 @@ const styles = StyleSheet.create({
     maxWidth: 720,
     alignSelf: 'center',
   },
-  heroFade: {
+  posterCard: {
     position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    height: '16%',
+    borderWidth: 1,
+    shadowColor: '#000000',
+    shadowOpacity: 0.45,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 10,
   },
   body: {
-    marginTop: 4,
+    marginTop: 0,
     paddingHorizontal: 20,
     paddingBottom: 24,
   },
@@ -303,11 +304,6 @@ const styles = StyleSheet.create({
     height: 40,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  backIcon: {
-    textShadowColor: 'rgba(0,0,0,0.65)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 5,
   },
   title: {
     ...TYPE.title,

@@ -8,6 +8,7 @@ import { Righteous_400Regular } from '@expo-google-fonts/righteous';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider as NavigationThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { markSplashDone } from '../lib/splashGate';
 import { ThemeProvider, useTheme } from '../theme';
 
 // The native splash stays up until the title font is ready (at most this long); then the animated splash plays.
@@ -73,7 +74,10 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  const finishSplash = useCallback(() => setSplashDone(true), []);
+  const finishSplash = useCallback(() => {
+    setSplashDone(true);
+    markSplashDone();
+  }, []);
 
   return (
     <ThemeProvider>
