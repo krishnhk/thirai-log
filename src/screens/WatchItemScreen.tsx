@@ -17,13 +17,12 @@ import { useLibrary } from '../hooks/useLibrary';
 import {
   mutateAnnualLists,
   resolvePoster,
-  updateFilmPoster,
   type AnnualList,
   type EntryStatus,
   type WatchItem,
 } from '../lib/library';
 import { confirmAction } from '../lib/ui';
-import { PosterPicker } from '../components/PosterPicker';
+import { Poster } from '../components/Poster';
 
 const STATUSES: EntryStatus[] = ['planned', 'watched', 'skipped'];
 
@@ -145,15 +144,12 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
           contentContainerStyle={[styles.content, { paddingVertical: 20 }]}
         >
           <View style={[styles.posterShadow, { shadowColor: colors.primary }]}>
-            <PosterPicker
+            {/* The poster is only shown here; it is changed from the film's own edit screen. */}
+            <Poster
               uri={resolvePoster(library, item.movieId, item.title) ?? item.posterPath}
               title={item.title}
-              movieId={item.movieId}
               width={posterWidth}
-              onChange={async (uri) => {
-                await updateFilmPoster(item.movieId, item.title, uri);
-                await refresh();
-              }}
+              radius={RADIUS.lg}
             />
           </View>
 
