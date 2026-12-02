@@ -127,12 +127,17 @@ export default function FilmsScreen() {
                       // No button role here: the Edit control below is a nested button.
                       accessible
                       accessibilityLabel={`Open ${film.title}`}
-                      style={({ pressed }) => [
-                        styles.row,
-                        { backgroundColor: colors.surface, borderColor: colors.borderSoft },
-                        pressed && { opacity: 0.8 },
-                      ]}
+                      style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.borderSoft }]}
                     >
+                      {/* Pressed: the whole card is tinted edge to edge, as in the Library and the Diary. */}
+                      {({ pressed }) => (
+                        <>
+                      {pressed ? (
+                        <View
+                          pointerEvents="none"
+                          style={[StyleSheet.absoluteFill, styles.rowPressed, { backgroundColor: colors.accentSoft }]}
+                        />
+                      ) : null}
                       <Poster
                         uri={resolvePoster(library, film.id, film.title) ?? film.posterPath}
                         title={film.title}
@@ -157,6 +162,8 @@ export default function FilmsScreen() {
                       >
                         <EditIcon size={15} color={colors.coralInk} />
                       </Pressable>
+                        </>
+                      )}
                     </Pressable>
                   );
             })}
@@ -264,6 +271,9 @@ const styles = StyleSheet.create({
   loading: {
     paddingTop: SPACE.xxl,
     alignItems: 'center',
+  },
+  rowPressed: {
+    borderRadius: 14,
   },
   row: {
     flexDirection: 'row',
