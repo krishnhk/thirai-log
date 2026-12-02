@@ -130,6 +130,8 @@ export default function DiaryScreen() {
 
       {/* The page header stays put; only the years below scroll. */}
       {hasEntries ? (
+        // The same width as the list below and as the Bucket list strip, so the two screens line up on wide screens.
+        <View style={styles.stripWrap}>
         <YearStrip
           label="VISITS"
           value={openGroup?.count ?? 0}
@@ -140,6 +142,7 @@ export default function DiaryScreen() {
           onNext={() => changeYear(openYear + 1)}
           accessibilityLabel={`${openGroup?.count ?? 0} visits in ${openYear}`}
         />
+        </View>
       ) : null}
       <View style={styles.listWrap}>
       <ScrollView
@@ -289,6 +292,11 @@ const styles = StyleSheet.create({
   emptyWrap: {
     paddingHorizontal: 12,
     paddingTop: SPACE.sm,
+  },
+  stripWrap: {
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   listWrap: {
     flex: 1,
