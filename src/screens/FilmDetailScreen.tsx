@@ -1,7 +1,6 @@
 import React, { useMemo } from 'react';
 import {
   ActivityIndicator,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -9,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RADIUS, SERIF, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
@@ -97,17 +95,13 @@ export default function FilmDetailScreen({ filmId }: FilmDetailScreenProps) {
               {viewings.map((entry, index) => {
                 const place = theatreDisplay(entry, library.theatres);
                 return (
-                  <Pressable
+                  <View
                     key={entry.id}
-                    onPress={() =>
-                      router.push({ pathname: '/viewing/[entryId]', params: { entryId: entry.id } })
-                    }
-                    accessibilityRole="button"
+                    accessible
                     accessibilityLabel={`Viewing on ${longDate(entry.watchedAt)}`}
-                    style={({ pressed }) => [
+                    style={[
                       styles.row,
                       index > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.borderSoft },
-                      pressed && { opacity: 0.7 },
                     ]}
                   >
                     <View style={[styles.iconBadge, { backgroundColor: colors.coralSoft }]}>
@@ -132,7 +126,7 @@ export default function FilmDetailScreen({ filmId }: FilmDetailScreenProps) {
                         />
                       </View>
                     ) : null}
-                  </Pressable>
+                  </View>
                 );
               })}
             </View>

@@ -63,16 +63,8 @@ export default function FilmsScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + SPACE.xl,
-          width: '100%',
-          maxWidth: 720,
-          alignSelf: 'center',
-        }}
-      >
+      {/* The title and the search row stay put; only the list below scrolls. */}
+      <View style={styles.fixedTop}>
         <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
           <Text style={[styles.title, { color: colors.text }]}>Films</Text>
         </View>
@@ -97,7 +89,18 @@ export default function FilmsScreen() {
             style={styles.addButton}
           />
         </View>
+      </View>
 
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingBottom: insets.bottom + SPACE.xl,
+          width: '100%',
+          maxWidth: 720,
+          alignSelf: 'center',
+        }}
+      >
         {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accentText} />
@@ -180,6 +183,11 @@ const styles = StyleSheet.create({
   emptyCenter: {
     paddingTop: 8,
     paddingHorizontal: 16,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  fixedTop: {
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
