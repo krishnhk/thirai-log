@@ -76,7 +76,7 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
                   minHeight: MIN_BAR,
                   borderRadius: BAR_WIDTH / 2,
                   backgroundColor: active ? colors.accent : color,
-                  opacity: active ? 1 : 0.6,
+                  opacity: 1,
                 }}
               />
             </Pressable>
