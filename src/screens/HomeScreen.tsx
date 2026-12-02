@@ -79,7 +79,7 @@ export default function HomeScreen() {
     derived.bucketTotal > 0 ? Math.round((derived.bucketWatched / derived.bucketTotal) * 100) : 0;
 
   // All three tiles share one figure size, set by the longest one (the amount) so it always fits.
-  const spentText = derived.spentTotal.toLocaleString('en-IN');
+  const spentText = Math.round(derived.spentTotal).toLocaleString('en-IN');
   const longest = derived.hasSpend ? spentText.length : 0;
   const tileSize = longest >= 11 ? 20 : longest >= 10 ? 22 : longest >= 9 ? 24 : longest >= 8 ? 26 : 28;
 
@@ -252,7 +252,7 @@ export default function HomeScreen() {
                     </Text>
                     {derived.hasSpend ? (
                       <Text style={[styles.monthCount, { color: colors.coralInk }]}>
-                        ₹{derived.monthlySpent[selectedMonth].toLocaleString('en-IN')}
+                        ₹{Math.round(derived.monthlySpent[selectedMonth]).toLocaleString('en-IN')}
                       </Text>
                     ) : (
                       <View style={styles.monthMovies}>
@@ -277,7 +277,7 @@ export default function HomeScreen() {
 
                 <MonthTrend
                   values={derived.monthlyCounts}
-                  color={colors.tint}
+                  color={mode === 'dark' ? '#6f7280' : '#b4bac7'}
                   labels={Array.from({ length: 12 }, (_, index) => monthShort(index))}
                   selectedIndex={selectedMonth}
                   onSelect={setSelectedMonth}
