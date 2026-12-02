@@ -1,6 +1,7 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -18,7 +19,7 @@ import { MONTH_NAMES, toDate } from '../lib/format';
 import { theatreDisplay } from '../lib/theatres';
 import { COMPANION_LABELS } from '../lib/stats';
 import { AppHeader } from '../components/AppHeader';
-import { EmptyState } from '../components/EmptyState';
+import { ActionButton } from '../components/ActionButton';
 import { Poster } from '../components/Poster';
 import { YearStrip } from '../components/YearStrip';
 import { AddPill } from '../components/AddPill';
@@ -167,12 +168,25 @@ export default function DiaryScreen() {
             <ActivityIndicator color={colors.accentText} />
           </View>
         ) : !hasEntries ? (
-          <View style={styles.emptyWrap}>
-            <EmptyState
-              icon="book-outline"
-              title="Your diary is empty"
-              message="Log your first theatre visit and it will live here."
-            />
+          // The same empty state as the Bucket list: the logo mark, a line of text and one button to start.
+          <View style={styles.bigEmpty}>
+            <View style={styles.markBox}>
+              <Image
+                source={require('../../assets/logo/mark-lid.png')}
+                style={[styles.markLayer, { tintColor: colors.accentText, opacity: 0.35 }]}
+                resizeMode="contain"
+              />
+              <Image
+                source={require('../../assets/logo/mark-iris.png')}
+                style={[styles.markLayer, { tintColor: colors.accentText }]}
+                resizeMode="contain"
+              />
+            </View>
+            <Text style={[styles.bigEmptyTitle, { color: colors.text }]}>Your diary is empty</Text>
+            <Text style={[styles.bigEmptyText, { color: colors.textMuted }]}>
+              Log your first theatre visit and it will live here.
+            </Text>
+            <ActionButton label="Log your first film" icon="add" onPress={() => router.navigate('/log')} />
           </View>
         ) : (
           [
@@ -276,7 +290,7 @@ export default function DiaryScreen() {
 
       </View>
 
-      <AddPill label="Log film" onPress={() => router.navigate('/log')} />
+      {hasEntries ? <AddPill label="Log film" onPress={() => router.navigate('/log')} /> : null}
     </View>
   );
 }
@@ -289,9 +303,36 @@ const styles = StyleSheet.create({
     paddingTop: SPACE.xxl,
     alignItems: 'center',
   },
-  emptyWrap: {
-    paddingHorizontal: 12,
-    paddingTop: SPACE.sm,
+  bigEmpty: {
+    flex: 1,
+    alignItems: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 56,
+    gap: 6,
+  },
+  markBox: {
+    width: 150,
+    height: 120,
+    marginBottom: 14,
+  },
+  markLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+  },
+  bigEmptyTitle: {
+    ...TYPE.heading,
+    fontSize: 18,
+    fontWeight: '800',
+    textAlign: 'center',
+  },
+  bigEmptyText: {
+    ...TYPE.small,
+    textAlign: 'center',
+    maxWidth: 260,
+    marginBottom: 14,
   },
   stripWrap: {
     width: '100%',

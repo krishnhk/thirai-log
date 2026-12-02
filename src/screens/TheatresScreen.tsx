@@ -166,6 +166,8 @@ export default function TheatresScreen() {
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* The content keeps the same width as the other screens, centred, instead of stretching across a wide window. */}
+      <View style={styles.column}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={[styles.title, { color: colors.text }]}>Theatres</Text>
       </View>
@@ -283,6 +285,7 @@ export default function TheatresScreen() {
           )
         }
       />
+      </View>
 
       {/* Add / edit sheet */}
       <Modal visible={formOpen} transparent animationType="fade" onRequestClose={() => setFormOpen(false)}>
@@ -551,6 +554,12 @@ function ImportSheet({ visible, names, onClose, onDone }: ImportSheetProps) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   header: {
     flexDirection: 'row',

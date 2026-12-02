@@ -77,7 +77,6 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
   const posterH = heroHeight - topPad - bottomPad;
   const posterW = Math.round(Math.min(posterH / 1.5, width * 0.64));
   const posterHeight = Math.round(posterW * 1.5);
-  const frameLeft = Math.round((width - posterW) / 2);
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
@@ -93,13 +92,14 @@ export default function ViewingDetailScreen({ entryId, showDone }: ViewingDetail
         </View>
       ) : (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-          <View style={{ height: topPad + posterHeight + bottomPad }}>
+          {/* Centred in the column the page sits in, so it stays in the middle on a wide window too. */}
+          <View style={{ height: topPad + posterHeight + bottomPad, alignItems: 'center', paddingTop: topPad }}>
             <Poster
               uri={resolvePoster(library, entry.movieId, entry.title)}
               title={entry.title}
               width={posterW}
               radius={12}
-              style={[styles.posterCard, { top: topPad, left: frameLeft, borderColor: colors.border }]}
+              style={[styles.posterCard, { borderColor: colors.border }]}
             />
           </View>
 
@@ -284,7 +284,6 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   posterCard: {
-    position: 'absolute',
     borderWidth: 1,
     shadowColor: '#000000',
     shadowOpacity: 0.45,

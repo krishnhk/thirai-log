@@ -159,6 +159,8 @@ This also deletes ${parts.join(' and ')} for this film.` : '';
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background }]}>
+      {/* The form keeps the same width as the other screens, centred, instead of stretching across a wide window. */}
+      <View style={styles.column}>
       <View style={[styles.header, { paddingTop: insets.top + 12 }]}>
         <Text style={[styles.title, { color: colors.text }]}>{editId ? 'Edit Film' : 'Add a Film'}</Text>
       </View>
@@ -260,6 +262,7 @@ This also deletes ${parts.join(' and ')} for this film.` : '';
           />
         </View>
       </ScrollView>
+      </View>
       <SavingOverlay visible={saving || deleting} label={deleting ? 'Deleting…' : 'Saving…'} />
     </View>
   );
@@ -333,6 +336,12 @@ const styles = StyleSheet.create({
   required: {
     ...TYPE.caption,
     marginTop: 12,
+  },
+  column: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
   },
   actions: {
     paddingHorizontal: 12,

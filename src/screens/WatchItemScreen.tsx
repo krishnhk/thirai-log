@@ -1,6 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -40,10 +42,27 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
   const { width } = useWindowDimensions();
   const { library, loading, refresh } = useLibrary();
   const [busy, setBusy] = useState(false);
+  // The status bar's red block: it slides to the chosen segment (and is placed without a slide the first time).
+  const [barW, setBarW] = useState(0);
+  const [thumbX] = useState(() => new Animated.Value(0));
+  const placed = useRef(false);
 
   const item: WatchItem | undefined = library.annual
     .find((list) => list.year === year)
     ?.movies.find((movie) => movie.movieId === itemId);
+
+  const segW = barW > 0 ? (barW - 18) / 3 : 0;
+  const statusIndex = Math.max(0, STATUSES.indexOf(item?.status ?? 'planned'));
+  useEffect(() => {
+    if (barW <= 0) return;
+    const to = statusIndex * (segW + 4);
+    if (!placed.current) {
+      placed.current = true;
+      thumbX.setValue(to);
+      return;
+    }
+    Animated.timing(thumbX, { toValue: to, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [statusIndex, barW, segW, thumbX]);
 
   const updateStatus = async (status: EntryStatus) => {
     if (!item) return;
@@ -157,7 +176,20 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
           <Text style={[styles.year, { color: colors.textMuted }]}>{item.year || year} bucket list</Text>
 
           {/* Status: one floating bar, tap a segment to set it. */}
-          <View style={[styles.statusBar, { backgroundColor: colors.surface, shadowColor: colors.primary }]}>
+          <View
+            style={[styles.statusBar, { backgroundColor: colors.surface, shadowColor: colors.primary }]}
+            onLayout={(event) => setBarW(event.nativeEvent.layout.width)}
+          >
+            {/* The red block slides to the chosen segment instead of jumping. */}
+            {barW > 0 ? (
+              <Animated.View
+                pointerEvents="none"
+                style={[
+                  styles.thumb,
+                  { width: segW, backgroundColor: colors.primary, transform: [{ translateX: thumbX }] },
+                ]}
+              />
+            ) : null}
             {STATUSES.map((status) => {
               const active = item.status === status;
               return (
@@ -167,7 +199,7 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
                   accessibilityRole="button"
                   accessibilityState={{ selected: active }}
                   accessibilityLabel={`Set status to ${status}`}
-                  style={[styles.segment, active && { backgroundColor: colors.primary }]}
+                  style={styles.segment}
                 >
                   <Text style={[styles.segmentText, { color: active ? colors.primaryText : colors.textMuted }]}>
                     {status.charAt(0).toUpperCase() + status.slice(1)}
@@ -266,6 +298,13 @@ const styles = StyleSheet.create({
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 5 },
     elevation: 3,
+  },
+  thumb: {
+    position: 'absolute',
+    top: 5,
+    bottom: 5,
+    left: 5,
+    borderRadius: RADIUS.pill,
   },
   segment: {
     flex: 1,
