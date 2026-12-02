@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSplashDone } from '../lib/splashGate';
 import { useTheme } from '../theme';
 
 interface MonthTrendProps {
@@ -29,7 +30,10 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
 
   // When the card first appears the bars rise from nothing to their heights, one after another from January.
   const [grow] = useState(() => values.map(() => new Animated.Value(0)));
+  const splashDone = useSplashDone();
   useEffect(() => {
+    // Wait for the splash to finish, so the bars rise on a visible screen.
+    if (!splashDone) return undefined;
     const animation = Animated.stagger(
       35,
       grow.map((value) =>
@@ -43,7 +47,7 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
     );
     animation.start();
     return () => animation.stop();
-  }, [grow]);
+  }, [grow, splashDone]);
 
   return (
     <View style={fill ? styles.fillWrap : undefined}>

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { INPUT_RESET, SPACE, RADIUS, NUMBER_FONT, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
@@ -27,7 +27,6 @@ import type { Movie } from '../api/movies';
 import { yearOf } from '../lib/format';
 import { notify } from '../lib/ui';
 import { AppHeader } from '../components/AppHeader';
-import { ProgressRing } from '../components/ProgressRing';
 import { Poster } from '../components/Poster';
 import { YearStrip } from '../components/YearStrip';
 import { AddPill } from '../components/AddPill';
@@ -59,6 +58,12 @@ export default function WatchlistScreen() {
     [library.annual]
   );
   const [pickedYear, setPickedYear] = useState<number | null>(null);
+  // Opening the Bucket list from the Home card sends a new stamp: go back to this year, not the one it was left on.
+  const { reset } = useLocalSearchParams<{ reset?: string }>();
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (reset) setPickedYear(null);
+  }, [reset]);
   // The arrows step through any year, whether it has films or not (an empty year shows an empty list): back to 1900
   // and ten years ahead.
   const firstYear = 1900;
@@ -77,7 +82,6 @@ export default function WatchlistScreen() {
       watched: items.filter((movie) => movie.status === 'watched').length,
     };
   }, [library.annual, openYear]);
-  const openPct = openList.total > 0 ? openList.watched / openList.total : 0;
 
   // With no films in any year the screen is just a big call to action.
   const noWatchlist = library.annual.every((list) => list.movies.length === 0);
@@ -230,15 +234,6 @@ export default function WatchlistScreen() {
           <View style={styles.pinnedStrip}>
           <YearStrip
             label="WATCHED"
-            lead={
-              <ProgressRing
-                size={28}
-                stroke={4}
-                progress={openPct}
-                color={colors.primary}
-                trackColor={colors.coralSoft}
-              />
-            }
             value={
               <>
                 {openList.watched}

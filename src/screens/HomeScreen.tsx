@@ -81,7 +81,7 @@ export default function HomeScreen() {
   // All three tiles share one figure size, set by the longest one (the amount) so it always fits.
   const spentText = derived.spentTotal.toLocaleString('en-IN');
   const longest = derived.hasSpend ? spentText.length : 0;
-  const tileSize = longest >= 11 ? 20 : longest >= 10 ? 22 : longest >= 9 ? 24 : longest >= 8 ? 26 : longest >= 7 ? 28 : 30;
+  const tileSize = longest >= 11 ? 20 : longest >= 10 ? 22 : longest >= 9 ? 24 : longest >= 8 ? 26 : 28;
 
   const shadow = { shadowColor: colors.shadow };
   const cardStyle = [styles.card, { backgroundColor: colors.surface, borderColor: colors.borderSoft }, shadow];
@@ -205,7 +205,8 @@ export default function HomeScreen() {
 
               {/* Bucket list: a progress ring, the count in words, and a tap through to the watchlist. */}
               <Pressable
-                onPress={() => router.navigate('/watchlist')}
+                // A fresh stamp each time, so the Bucket list always opens on this year, whatever year it was last left on.
+                onPress={() => router.navigate({ pathname: '/watchlist', params: { reset: String(Date.now()) } })}
                 accessibilityRole="button"
                 accessibilityLabel={
                   derived.bucketTotal > 0
@@ -294,7 +295,17 @@ export default function HomeScreen() {
 }
 
 /** One headline number in its own white tile: a small capital label over a big figure. */
-function StatTile({ label, value, size, wide }: { label: string; value: number | string; size: number; wide?: boolean }) {
+function StatTile({
+  label,
+  value,
+  size,
+  wide,
+}: {
+  label: string;
+  value: number | string;
+  size: number;
+  wide?: boolean;
+}) {
   const { colors } = useTheme();
   return (
     <View
@@ -425,6 +436,8 @@ const styles = StyleSheet.create({
   tile: {
     flex: 1,
     minWidth: 0,
+    // Label and figure are centred in every card.
+    alignItems: 'center',
     borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     paddingHorizontal: 14,
@@ -435,11 +448,14 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 5 },
     elevation: 3,
   },
+  // Widths follow the longest figure each card holds: Films and Visits at most 3 digits, Spent at most 5 digits plus
+  // decimals and commas (about 9 characters), so Spent gets a little over twice the width of the others.
   tileWide: {
-    flex: 1.8,
+    flex: 2.1,
   },
   tileLabel: {
     ...TYPE.eyebrow,
+    textAlign: 'center',
     fontSize: 10,
     letterSpacing: 1.2,
   },
@@ -450,6 +466,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
     letterSpacing: 0,
     marginTop: 2,
+    textAlign: 'center',
     fontVariant: ['lining-nums', 'tabular-nums'],
   },
   companionCard: {
