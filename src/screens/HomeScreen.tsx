@@ -108,7 +108,7 @@ export default function HomeScreen() {
                 Your <Text style={{ color: colors.accent }}>{year}</Text>
               </Text>
               <Text style={[styles.heroSubtitle, { color: colors.textMuted }]}>
-                A private diary of the films that stayed with you.
+                A cinephile’s little digital diary
               </Text>
             </View>
             <Image

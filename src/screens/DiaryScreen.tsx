@@ -196,9 +196,6 @@ export default function DiaryScreen() {
                           key={entry.id}
                           style={({ pressed }) => [
                             styles.row,
-                            entryIndex === monthGroup.entries.length - 1
-                              ? { borderBottomWidth: 0 }
-                              : { borderBottomColor: colors.border },
                             pressed && { backgroundColor: colors.accentSoft },
                           ]}
                           onPress={() =>
@@ -259,6 +256,10 @@ export default function DiaryScreen() {
                             </View>
                           ) : null}
 
+                          {/* The line between rows is inset, while the pressed colour runs from edge to edge. */}
+                          {entryIndex < monthGroup.entries.length - 1 ? (
+                            <View style={[styles.rowDivider, { backgroundColor: colors.border }]} />
+                          ) : null}
                         </Pressable>
                       );
                     })}
@@ -322,7 +323,7 @@ const styles = StyleSheet.create({
     elevation: 4,
   },
   monthBlock: {
-    paddingHorizontal: 12,
+    // No side padding: each row spans the whole card, so a pressed row is coloured from edge to edge.
     paddingBottom: 2,
     borderRadius: 18,
     borderWidth: 1,
@@ -332,7 +333,7 @@ const styles = StyleSheet.create({
     ...TYPE.eyebrow,
     fontSize: 11,
     letterSpacing: 1.4,
-    paddingHorizontal: 2,
+    paddingHorizontal: 14,
     paddingTop: 14,
     paddingBottom: 2,
   },
@@ -340,9 +341,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 4,
+    paddingHorizontal: 16,
     paddingVertical: 11,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  rowDivider: {
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
   },
   dayStub: {
     width: 30,
