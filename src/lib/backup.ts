@@ -150,10 +150,53 @@ async function pickBackupText(): Promise<string | null> {
   return new File(result.assets[0].uri).text();
 }
 
+// The browser has no folder for files, so each poster is shrunk and kept inside the saved data as a small image.
+const WEB_POSTER_WIDTH = 160;
+const WEB_BUDGET_CHARS = 3_500_000;
+
+function shrinkOnWeb(mime: string, base64: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    try {
+      const img = new (globalThis as any).Image() as HTMLImageElement;
+      img.onload = () => {
+        try {
+          const scale = Math.min(1, WEB_POSTER_WIDTH / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height);
+          resolve(canvas.toDataURL('image/jpeg', 0.72));
+        } catch {
+          resolve(null);
+        }
+      };
+      img.onerror = () => resolve(null);
+      img.src = `data:${mime};base64,${base64}`;
+    } catch {
+      resolve(null);
+    }
+  });
+}
+
+async function restoreImagesOnWeb(images: BackupImages): Promise<Record<string, string>> {
+  const map: Record<string, string> = {};
+  let used = 0;
+  for (const [oldPath, image] of Object.entries(images)) {
+    if (!image?.base64) continue;
+    const small = await shrinkOnWeb(image.mime ?? 'image/jpeg', image.base64);
+    // Stop before the browser's storage limit, so saving the data itself never fails.
+    if (!small || used + small.length > WEB_BUDGET_CHARS) continue;
+    used += small.length;
+    map[oldPath] = small;
+  }
+  return map;
+}
+
 /** Saves the poster images from a backup on this device and returns old path -> new path. */
 async function restoreImages(images: BackupImages | undefined): Promise<Record<string, string>> {
   const map: Record<string, string> = {};
-  if (Platform.OS === 'web' || !images) return map;
+  if (!images) return map;
+  if (Platform.OS === 'web') return restoreImagesOnWeb(images);
   try {
     const dir = new Directory(Paths.document, 'posters');
     if (!dir.exists) dir.create({ intermediates: true });
@@ -178,7 +221,9 @@ async function restoreImages(images: BackupImages | undefined): Promise<Record<s
 
 /** True for a poster stored on this device whose image file no longer exists. */
 function posterFileGone(path?: string): boolean {
-  if (Platform.OS === 'web' || !path || !isLocalPoster(path)) return false;
+  // In the browser, a phone file path can never load, so it counts as gone and a restored image may replace it.
+  if (Platform.OS === 'web') return Boolean(path && path.startsWith('file:'));
+  if (!path || !isLocalPoster(path)) return false;
   try {
     return !new File(path).exists;
   } catch {
