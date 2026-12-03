@@ -109,7 +109,6 @@ src/
   hooks/        useLibrary, useMovieSearch, useRiseOnOpen
   theme/        Colours, type scale, spacing, theme switching
 assets/         Icons, splash and hero images, navigation icons
-docs/           Earlier analysis and redesign notes
 ```
 
 ## Conventions
