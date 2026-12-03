@@ -104,14 +104,14 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               {meta ? (
                 <Image
                   source={focused ? meta.active : meta.inactive}
-                  style={[styles.icon, { tintColor: focused ? colors.accentText : colors.navTextMuted }]}
+                  style={[styles.icon, { tintColor: focused ? colors.navActive : colors.navTextMuted }]}
                   resizeMode="contain"
                 />
               ) : null}
               {/* The name in small text under the icon, in the same colour as the icon. */}
               <Text
                 numberOfLines={1}
-                style={[styles.label, { color: focused ? colors.accentText : colors.navTextMuted }]}
+                style={[styles.label, { color: focused ? colors.navActive : colors.navTextMuted }]}
               >
                 {label}
               </Text>
