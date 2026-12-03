@@ -227,7 +227,10 @@ export default function WatchItemScreen({ itemId, year }: WatchItemScreenProps) 
               <Text style={[styles.actionLabel, { color: colors.rose }]}>Remove</Text>
             </Pressable>
           </View>
-          {busy ? <ActivityIndicator color={colors.accentText} style={{ marginTop: SPACE.sm }} /> : null}
+          {/* The space is always there, so the spinner showing up while saving never moves the rest of the screen. */}
+          <View style={{ height: 24, marginTop: SPACE.sm, justifyContent: 'center' }}>
+            {busy ? <ActivityIndicator color={colors.accentText} /> : null}
+          </View>
         </ScrollView>
       )}
     </View>
