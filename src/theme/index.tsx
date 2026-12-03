@@ -138,7 +138,7 @@ const DESK_DARK: ThemeColors = {
   overlay: 'rgba(0,0,0,0.6)',
   nav: '#34353a',
   navBorder: '#54555d',
-  navActive: '#d63a40',
+  navActive: '#ff4d55',
   navText: '#FFFFFF',
   navTextMuted: '#a8a8b0',
   primary: '#d63a40',
