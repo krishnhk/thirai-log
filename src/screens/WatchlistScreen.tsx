@@ -128,6 +128,13 @@ export default function WatchlistScreen() {
     (hit) => onWatchlist.has(hit.id) && hit.title.trim().toLowerCase() === typedTitle
   );
 
+  // Films that are not out yet (released after the current year) cannot be added. Only the year is compared:
+  // films added by hand keep a placeholder date inside their year.
+  const notOutYet = (movie: Movie) => {
+    const year = movie.releaseDate ? Number(yearOf(movie.releaseDate)) : NaN;
+    return Number.isFinite(year) && year > currentYear;
+  };
+
   const closeAdd = () => {
     setAddOpen(false);
     setYearFixed(false);
@@ -136,7 +143,7 @@ export default function WatchlistScreen() {
   };
 
   const addMovie = async (movie: Movie) => {
-    if (busy) return;
+    if (busy || notOutYet(movie)) return;
     const targetYear = Number(addYear);
     if (!/^\d{4}$/.test(addYear.trim()) || targetYear < 1900 || targetYear > currentYear + 10) {
       notify('Check the year', `Enter a year between 1900 and ${currentYear + 10} for the bucket list.`);
@@ -442,16 +449,22 @@ export default function WatchlistScreen() {
                 </Text>
               )}
 
-              {searchResults.map((movie) => (
+              {searchResults.map((movie) => {
+                const soon = notOutYet(movie);
+                return (
                 <Pressable
                   key={movie.id}
-                  disabled={busy}
+                  disabled={busy || soon}
                   onPress={() => addMovie(movie)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Add ${movie.title} to ${shownYear}`}
+                  accessibilityState={{ disabled: busy || soon }}
+                  accessibilityLabel={
+                    soon ? `${movie.title} has not been released yet` : `Add ${movie.title} to ${shownYear}`
+                  }
                   style={({ pressed }) => [
                     styles.resultRow,
                     { borderColor: colors.borderSoft },
+                    soon && { opacity: 0.5 },
                     pressed && { opacity: 0.7 },
                   ]}
                 >
@@ -461,14 +474,17 @@ export default function WatchlistScreen() {
                       {movie.title}
                     </Text>
                     <Text style={[styles.resultMeta, { color: colors.textDim }]}>
-                      {movie.releaseDate ? yearOf(movie.releaseDate) : '—'}
+                      {soon ? `Releases ${yearOf(movie.releaseDate ?? '')}` : movie.releaseDate ? yearOf(movie.releaseDate) : '—'}
                     </Text>
                   </View>
-                  <View style={[styles.addPill, { backgroundColor: colors.accent }]}>
-                    <Text style={[styles.addPillText, { color: colors.onAccent }]}>Add</Text>
+                  <View style={[styles.addPill, { backgroundColor: soon ? colors.surfaceAlt : colors.accent }]}>
+                    <Text style={[styles.addPillText, { color: soon ? colors.textMuted : colors.onAccent }]}>
+                      {soon ? 'Soon' : 'Add'}
+                    </Text>
                   </View>
                 </Pressable>
-              ))}
+                );
+              })}
 
               {/* Only when the exact title is typed; a partial match that is already listed stays quiet. */}
               {searching && searchResults.length === 0 && typedExactlyOnList ? (
