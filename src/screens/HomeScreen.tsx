@@ -48,11 +48,16 @@ export default function HomeScreen() {
 
     const monthlyCounts = Array.from({ length: 12 }, () => 0);
     const monthlySpent = Array.from({ length: 12 }, () => 0);
+    // Distinct films per month: seeing one film twice is two visits but one movie.
+    const monthlyFilmSets = Array.from({ length: 12 }, () => new Set<string>());
     entriesThisYear.forEach((entry) => {
       const month = toDate(entry.watchedAt).getMonth();
       monthlyCounts[month] += 1;
+      monthlyFilmSets[month].add(entry.movieId || entry.title.toLowerCase());
       if (typeof entry.price === 'number') monthlySpent[month] += entry.price;
     });
+
+    const monthlyFilms = monthlyFilmSets.map((set) => set.size);
 
     return {
       uniqueThisYear,
@@ -61,6 +66,8 @@ export default function HomeScreen() {
       bucketTotal,
       bucketWatched,
       monthlyCounts,
+      monthlyFilms,
+      monthlyRepeats: monthlyCounts.map((count, index) => count - monthlyFilms[index]),
       monthlySpent,
       spentTotal: monthlySpent.reduce((sum, amount) => sum + amount, 0),
       hasSpend: monthlySpent.some((amount) => amount > 0),
@@ -246,38 +253,31 @@ export default function HomeScreen() {
                 </View>
 
                 <View style={styles.monthNumbers}>
-                  <View>
-                    <Text style={[styles.monthName, { color: colors.textMuted }]}>
-                      {MONTH_NAMES[selectedMonth].toUpperCase()}
+                  <Text style={[styles.monthName, { color: colors.textMuted }]}>
+                    {MONTH_NAMES[selectedMonth].toUpperCase()}
+                  </Text>
+                  <View style={styles.monthRow}>
+                    <Text style={[styles.monthCount, { color: colors.coralInk }]}>
+                      {derived.hasSpend
+                        ? `₹${Math.round(derived.monthlySpent[selectedMonth]).toLocaleString('en-IN')}`
+                        : derived.monthlyCounts[selectedMonth]}
                     </Text>
-                    {derived.hasSpend ? (
-                      <Text style={[styles.monthCount, { color: colors.coralInk }]}>
-                        ₹{Math.round(derived.monthlySpent[selectedMonth]).toLocaleString('en-IN')}
-                      </Text>
-                    ) : (
-                      <View style={styles.monthMovies}>
-                        <Text style={[styles.monthCount, { color: colors.coralInk }]}>
-                          {derived.monthlyCounts[selectedMonth]}
-                        </Text>
-                        <Text style={[styles.monthUnit, { color: colors.textMuted }]}>
-                          {derived.monthlyCounts[selectedMonth] === 1 ? 'movie' : 'movies'}
-                        </Text>
-                      </View>
-                    )}
+                    <Text style={[styles.monthUnit, { color: colors.textMuted }]}>
+                      {`${derived.monthlyFilms[selectedMonth]} ${
+                        derived.monthlyFilms[selectedMonth] === 1 ? 'movie' : 'movies'
+                      } · ${derived.monthlyCounts[selectedMonth]} ${
+                        derived.monthlyCounts[selectedMonth] === 1 ? 'visit' : 'visits'
+                      }`}
+                    </Text>
                   </View>
-                  {derived.hasSpend ? (
-                    <View style={styles.monthSpent}>
-                      <Text style={[styles.monthName, { color: colors.textMuted }]}>MOVIES</Text>
-                      <Text style={[styles.monthAmount, { color: colors.coralInk }]}>
-                        {derived.monthlyCounts[selectedMonth]}
-                      </Text>
-                    </View>
-                  ) : null}
                 </View>
 
                 <MonthTrend
-                  values={derived.monthlyCounts}
+                  values={derived.monthlyFilms}
+                  extra={derived.monthlyRepeats}
                   color={mode === 'dark' ? '#6f7280' : '#b4bac7'}
+                  extraColor={mode === 'dark' ? '#8b8e9c' : '#d3d7e0'}
+                  extraActiveColor={mode === 'dark' ? '#ff8a90' : '#f0a0a5'}
                   labels={Array.from({ length: 12 }, (_, index) => monthShort(index))}
                   selectedIndex={selectedMonth}
                   onSelect={setSelectedMonth}
@@ -564,44 +564,30 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   monthNumbers: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    marginTop: 4,
-    marginBottom: 4,
+    marginTop: 2,
+    marginBottom: 12,
   },
   monthName: {
     ...TYPE.eyebrow,
     fontSize: 10,
     letterSpacing: 1.2,
   },
-  monthMovies: {
+  monthRow: {
     flexDirection: 'row',
     alignItems: 'baseline',
-    gap: 8,
+    justifyContent: 'space-between',
   },
   monthCount: {
     fontFamily: HOME_NUMBER_FONT,
-    fontSize: 36,
-    lineHeight: 47,
+    fontSize: 28,
+    lineHeight: 36,
     fontWeight: '400',
     letterSpacing: 0,
     fontVariant: ['lining-nums', 'tabular-nums'],
   },
   monthUnit: {
-    fontSize: 14,
+    fontSize: 12,
     fontWeight: '600',
-  },
-  monthSpent: {
-    alignItems: 'flex-end',
-  },
-  monthAmount: {
-    fontFamily: HOME_NUMBER_FONT,
-    fontSize: 26,
-    lineHeight: 36,
-    fontWeight: '400',
-    letterSpacing: 0,
-    fontVariant: ['lining-nums', 'tabular-nums'],
   },
   monthTitle: {
     flex: 1,

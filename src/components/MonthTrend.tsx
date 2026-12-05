@@ -6,6 +6,15 @@ import { useTheme } from '../theme';
 interface MonthTrendProps {
   /** One number per month, for example the movies watched. */
   values: number[];
+  /**
+   * Optional second number per month, stacked on top of the first in a lighter shade (for example repeat visits
+   * on top of first-time movies). The bars then show values + extra.
+   */
+  extra?: number[];
+  /** Shade of the stacked part on the bars that are not picked. */
+  extraColor?: string;
+  /** Shade of the stacked part on the picked bar. */
+  extraActiveColor?: string;
   labels: string[];
   selectedIndex: number;
   onSelect: (index: number) => void;
@@ -24,9 +33,21 @@ const MIN_BAR = 4;
  * "Rounded bars": one soft pill-shaped bar per month, the picked month in the accent colour. Tap a bar
  * (anywhere in its column) or a month name to pick a month. No axis and no gridlines.
  */
-export function MonthTrend({ values, labels, selectedIndex, onSelect, color, height = 92, fill }: MonthTrendProps) {
+export function MonthTrend({
+  values,
+  extra,
+  extraColor,
+  extraActiveColor,
+  labels,
+  selectedIndex,
+  onSelect,
+  color,
+  height = 92,
+  fill,
+}: MonthTrendProps) {
   const { colors } = useTheme();
-  const max = Math.max(1, ...values);
+  const totals = values.map((value, index) => value + (extra?.[index] ?? 0));
+  const max = Math.max(1, ...totals);
 
   // When the card first appears the bars rise from nothing to their heights, one after another from January.
   const [grow] = useState(() => values.map(() => new Animated.Value(0)));
@@ -55,7 +76,8 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
         {values.map((value, index) => {
           const active = index === selectedIndex;
           // A share of the bar area, so the bars follow the height the card is given.
-          const target = Math.round((value / max) * 94);
+          const stacked = extra?.[index] ?? 0;
+          const target = Math.round(((value + stacked) / max) * 94);
           const barHeight = (grow[index] ?? new Animated.Value(1)).interpolate({
             inputRange: [0, 1],
             outputRange: ['0%', `${target}%`],
@@ -66,7 +88,7 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
               onPress={() => onSelect(index)}
               accessibilityRole="button"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={`${labels[index]}: ${value}`}
+              accessibilityLabel={`${labels[index]}: ${value}${stacked > 0 ? `, plus ${stacked} repeat` : ''}`}
               style={styles.column}
             >
               <Animated.View
@@ -75,10 +97,21 @@ export function MonthTrend({ values, labels, selectedIndex, onSelect, color, hei
                   height: barHeight,
                   minHeight: MIN_BAR,
                   borderRadius: BAR_WIDTH / 2,
+                  overflow: 'hidden',
                   backgroundColor: active ? colors.accent : color,
                   opacity: 1,
                 }}
-              />
+              >
+                {stacked > 0 ? (
+                  <View
+                    style={{
+                      flex: stacked,
+                      backgroundColor: active ? extraActiveColor ?? colors.accent : extraColor ?? color,
+                    }}
+                  />
+                ) : null}
+                {stacked > 0 ? <View style={{ flex: Math.max(value, 0.01) }} /> : null}
+              </Animated.View>
             </Pressable>
           );
         })}
