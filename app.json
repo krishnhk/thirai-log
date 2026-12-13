@@ -27,6 +27,12 @@
       ],
       "expo-sharing",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "ThiraiLog uses the camera only to scan the QR code on your movie ticket."
+        }
+      ],
+      [
         "expo-build-properties",
         {
           "android": {

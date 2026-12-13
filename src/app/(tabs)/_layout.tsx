@@ -12,7 +12,7 @@ export default function TabsLayout() {
   return (
     <Tabs
       backBehavior="history"
-      tabBar={(props) => <TabBar {...props} />}
+      tabBar={(props) => (props.state.routes[props.state.index]?.name === 'log' ? null : <TabBar {...props} />)}
       screenOptions={{
         headerShown: false,
         tabBarHideOnKeyboard: true,

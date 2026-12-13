@@ -30,6 +30,11 @@ export interface ViewingEntry {
   notes?: string;
   status?: EntryStatus;
   createdAt?: string;
+  /** Details kept when the viewing was imported from a ticket. */
+  bookingId?: string;
+  showTime?: string;
+  screen?: string;
+  seats?: string;
 }
 
 export interface WatchItem {
@@ -78,6 +83,10 @@ function normalizeEntry(raw: any): ViewingEntry {
     notes: raw?.notes || undefined,
     status: raw?.status ? normalizeStatus(raw.status) : undefined,
     createdAt: raw?.createdAt || undefined,
+    bookingId: raw?.bookingId ? String(raw.bookingId) : undefined,
+    showTime: raw?.showTime ? String(raw.showTime) : undefined,
+    screen: raw?.screen ? String(raw.screen) : undefined,
+    seats: raw?.seats ? String(raw.seats) : undefined,
   };
 }
 
@@ -156,6 +165,13 @@ export async function saveViewingEntry(entry: ViewingEntry): Promise<void> {
     }
     return list;
   });
+}
+
+/** The viewing already saved with this booking id, if any. Ids are compared ignoring case and spaces. */
+export function findByBookingId(entries: ViewingEntry[], bookingId: string): ViewingEntry | undefined {
+  const key = bookingId.replace(/\s+/g, '').toLowerCase();
+  if (!key) return undefined;
+  return entries.find((e) => e.bookingId && e.bookingId.replace(/\s+/g, '').toLowerCase() === key);
 }
 
 export async function deleteViewingEntry(id: string): Promise<void> {

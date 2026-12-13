@@ -15,7 +15,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { INPUT_RESET, SPACE, RADIUS, TYPE, useTheme } from '../theme';
 import { useLibrary } from '../hooks/useLibrary';
 import { useMovieSearch } from '../hooks/useMovieSearch';
-import { filmYear, markWatchlistWatched, searchableFilms } from '../lib/library';
+import { filmYear, findByBookingId, markWatchlistWatched, searchableFilms } from '../lib/library';
 import {
   resolvePoster,
   saveViewingEntry,
@@ -25,6 +25,7 @@ import {
 } from '../lib/library';
 import type { Movie } from '../api/movies';
 import {
+  formatDate,
   formatInputDate,
   parseInputDate,
   todayInputValue,
@@ -41,7 +42,9 @@ import { Card } from '../components/Card';
 import { Poster } from '../components/Poster';
 import { ActionButton } from '../components/ActionButton';
 import { SavingOverlay } from '../components/SavingOverlay';
-import { holdSaving } from '../lib/ui';
+import { confirmAction, holdSaving } from '../lib/ui';
+import { TicketImport } from '../components/TicketImport';
+import { matchFilms, matchTheatre, type ParsedTicket } from '../lib/ticket';
 
 interface SelectedMovie {
   movieId: string;
@@ -70,6 +73,9 @@ export default function LogScreen() {
   const [priceText, setPriceText] = useState('');
   // True when an entry saved before the question existed is being edited.
   const [unansweredOld, setUnansweredOld] = useState(false);
+  // Import from ticket: the sheet, and the details read from the ticket (kept with the viewing when it is saved).
+  const [importOpen, setImportOpen] = useState(false);
+  const [ticket, setTicket] = useState<ParsedTicket | null>(null);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const priceFieldRef = useRef<React.ComponentRef<typeof View>>(null);
 
@@ -91,6 +97,13 @@ export default function LogScreen() {
   const [saving, setSaving] = useState(false);
   const [banner, setBanner] = useState<Banner>(null);
   const [searchFocused, setSearchFocused] = useState(false);
+
+  // A success message is a brief toast: it goes away on its own.
+  useEffect(() => {
+    if (banner?.type !== 'success') return undefined;
+    const timer = setTimeout(() => setBanner(null), 4500);
+    return () => clearTimeout(timer);
+  }, [banner]);
   const [calendarOpen, setCalendarOpen] = useState(false);
   // Fixed date style, for example 17 Nov 2026.
   const dateStyle: DateStyle = 'medium';
@@ -111,6 +124,8 @@ export default function LogScreen() {
         setTheatreId(undefined);
         setCompanion(undefined);
         setPriceText('');
+        setTicket(null);
+        setBanner(null);
         setCompanionError(false);
     setTheatreError(false);
         setDateText(todayInputValue());
@@ -156,6 +171,7 @@ export default function LogScreen() {
     setTheatreId(undefined);
     setCompanion(undefined);
     setPriceText('');
+    setTicket(null);
     setCompanionError(false);
     setTheatreError(false);
     setUnansweredOld(false);
@@ -208,6 +224,58 @@ export default function LogScreen() {
     if (!title) return;
     setQuery('');
     router.navigate({ pathname: '/add-movie', params: { title } });
+  };
+
+  // Fills the form from a scanned ticket. The user still checks everything and saves; nothing is written here.
+  const applyTicket = (t: ParsedTicket) => {
+    setImportOpen(false);
+    setTicket(t);
+    if (t.date) setDateText(t.date);
+    if (t.amount !== undefined) setPriceText(String(t.amount));
+    // One ticket means a solo visit; more than one means company.
+    if (t.tickets !== undefined) {
+      setCompanion(t.tickets > 1 ? 'company' : 'alone');
+      setCompanionError(false);
+    }
+    if (t.theatre) {
+      const known = matchTheatre(t.theatre, library.theatres);
+      setTheatre(known ? known.name : t.theatre);
+      setTheatreId(known?.id);
+      setTheatreError(false);
+    }
+
+    const notes: string[] = [];
+    const films = matchFilms(t.title, searchable);
+    if (films.length === 1) {
+      handleSelect(films[0]);
+    } else if (films.length > 1) {
+      setSelected(null);
+      setQuery(films[0].title);
+      notes.push(`Several films match “${t.title}”. Pick the right one.`);
+    } else if (t.title) {
+      setSelected(null);
+      setQuery(t.title);
+      notes.push(`“${t.title}” is not in your films yet. Add it, then pick it.`);
+    } else {
+      notes.push('The ticket does not name the film. Search for it below.');
+    }
+
+    const duplicate = t.bookingId ? findByBookingId(library.entries, t.bookingId) : undefined;
+    if (duplicate) {
+      setBanner({
+        type: 'error',
+        text: `This ticket is already in your diary: “${duplicate.title}” on ${formatDate(duplicate.watchedAt)}.`,
+      });
+      return;
+    }
+    setBanner({
+      type: notes.length ? 'error' : 'success',
+      text: notes.length
+        ? ['Filled in from your ticket.', ...notes, t.tickets === undefined ? 'Check the details, then choose who you watched with and save.' : 'Check the details, then save.'].join(' ')
+        : t.tickets === undefined
+          ? 'Ticket details added. Choose who you watched with.'
+          : 'Ticket details added. Check them, then save.',
+    });
   };
 
   const handleSave = async () => {
@@ -275,6 +343,10 @@ export default function LogScreen() {
         price,
         status: 'watched',
         createdAt: existing?.createdAt ?? new Date().toISOString(),
+        bookingId: ticket?.bookingId ?? existing?.bookingId,
+        showTime: ticket?.time ?? existing?.showTime,
+        screen: ticket?.screen ?? existing?.screen,
+        seats: ticket?.seats ?? existing?.seats,
       };
 
       await saveViewingEntry(entry);
@@ -316,6 +388,22 @@ export default function LogScreen() {
     } finally {
       if (!keepSaving) setSaving(false);
     }
+  };
+
+  // The same ticket twice would count one outing twice: ask before saving it again.
+  const requestSave = () => {
+    const duplicate = !editingId && ticket?.bookingId ? findByBookingId(library.entries, ticket.bookingId) : undefined;
+    if (!duplicate) {
+      void handleSave();
+      return;
+    }
+    confirmAction(
+      'Already in your diary',
+      `Booking ${ticket?.bookingId} is saved as “${duplicate.title}” on ${formatDate(duplicate.watchedAt)}. Save it again?`,
+      () => void handleSave(),
+      'Save anyway',
+      { danger: false }
+    );
   };
 
   // Editing a viewing with nothing changed: Update stays disabled.
@@ -366,29 +454,32 @@ export default function LogScreen() {
           alignSelf: 'center',
         }}
       >
-        {banner ? (
+        {banner && banner.type === 'error' ? (
           <View
             style={[
               styles.banner,
               {
-                backgroundColor: banner.type === 'success' ? `${colors.teal}1F` : `${colors.rose}1F`,
-                borderColor: banner.type === 'success' ? `${colors.teal}55` : `${colors.rose}55`,
+                backgroundColor: `${colors.rose}1F`,
+                borderColor: `${colors.rose}55`,
               },
             ]}
           >
             <Ionicons
-              name={banner.type === 'success' ? 'checkmark-circle' : 'alert-circle'}
+              name="alert-circle"
               size={18}
-              color={banner.type === 'success' ? colors.teal : colors.rose}
+              color={colors.rose}
             />
             <Text
               style={[
                 styles.bannerText,
-                { color: banner.type === 'success' ? colors.teal : colors.rose },
+                { color: colors.rose },
               ]}
             >
               {banner.text}
             </Text>
+            <Pressable onPress={() => setBanner(null)} accessibilityRole="button" accessibilityLabel="Dismiss message" hitSlop={10}>
+              <Ionicons name="close" size={18} color={colors.rose} />
+            </Pressable>
           </View>
         ) : null}
 
@@ -407,9 +498,47 @@ export default function LogScreen() {
         ) : (
         <Card style={styles.section}>
           <StepLabel step="1" title="The Film" />
+          {selected && isPicked ? (
+            <View style={[styles.pickedWrap, { backgroundColor: colors.surfaceAlt, borderColor: `${colors.accent}55` }]}>
+              <View style={[styles.pickedAccent, { backgroundColor: colors.accent }]} />
+              <View style={styles.pickedCard}>
+                <View style={styles.posterShadow}>
+                  <Poster uri={selected.posterPath} title={selected.title} width={84} radius={RADIUS.md} />
+                </View>
+                <View style={styles.pickedBody}>
+                  <View style={styles.pickedTop}>
+                    <View style={[styles.readyChip, { backgroundColor: colors.accentSoft }]}>
+                      <Ionicons name="checkmark-circle" size={13} color={colors.accentText} />
+                      <Text style={[styles.pickedEyebrow, { color: colors.accentText }]}>SELECTED</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.pickedTitle, { color: colors.text }]} numberOfLines={3}>
+                    {selected.title}
+                  </Text>
+                  {selected.releaseDate ? (
+                    <Text style={[styles.yearText, { color: colors.textMuted }]}>{yearOf(selected.releaseDate)}</Text>
+                  ) : null}
+                  <Pressable
+                    onPress={() => {
+                      setSelected(null);
+                      setQuery('');
+                    }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Change film. ${selected.title} is selected`}
+                    style={({ pressed }) => [styles.changeBtn, { borderColor: `${colors.accent}77` }, pressed && { opacity: 0.7 }]}
+                  >
+                    <Ionicons name="swap-horizontal" size={13} color={colors.accentText} />
+                    <Text style={[styles.changeBtnLabel, { color: colors.accentText }]}>Change film</Text>
+                  </Pressable>
+                </View>
+              </View>
+            </View>
+          ) : (
+          <View style={styles.searchLine}>
           <View
             style={[
               styles.searchRow,
+              styles.flex,
               {
                 backgroundColor: colors.background,
                 borderColor: searchFocused ? colors.accent : `${colors.accent}66`,
@@ -445,6 +574,25 @@ export default function LogScreen() {
               </Pressable>
             ) : null}
           </View>
+          {!editEntryId ? (
+            <Pressable
+              onPress={() => {
+                setBanner(null);
+                setImportOpen(true);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="Import from ticket. Scan the QR code or pick a screenshot"
+              style={({ pressed }) => [
+                styles.importBtn,
+                { borderColor: ticket ? colors.accent : `${colors.accent}66`, backgroundColor: colors.background },
+                pressed && { opacity: 0.8 },
+              ]}
+            >
+              <Ionicons name="qr-code-outline" size={22} color={colors.accentText} />
+            </Pressable>
+          ) : null}
+          </View>
+          )}
 
           {showResults ? (
             <View style={styles.results}>
@@ -597,6 +745,15 @@ export default function LogScreen() {
         ) : null}
       </ScrollView>
 
+      {importOpen ? <TicketImport
+          visible
+          onClose={() => setImportOpen(false)}
+          onConfirm={applyTicket}
+          films={searchable}
+          theatres={library.theatres}
+          entries={library.entries}
+        /> : null}
+
       <DatePickerSheet
         visible={calendarOpen}
         value={dateText}
@@ -612,7 +769,7 @@ export default function LogScreen() {
             borderTopColor: colors.borderSoft,
             // With the tab bar showing, keep Save clear of the raised Log button; while editing
             // the bar is hidden, so only the safe area is needed.
-            paddingBottom: editEntryId ? insets.bottom + 14 : 34,
+            paddingBottom: insets.bottom + 14,
           },
         ]}
       >
@@ -624,13 +781,23 @@ export default function LogScreen() {
           <ActionButton
             label={editingId ? 'Update viewing' : 'Save to diary'}
             icon="checkmark"
-            onPress={handleSave}
+            onPress={requestSave}
             loading={saving}
             disabled={unchanged}
             style={styles.footerSave}
           />
         </View>
       </View>
+      {banner && banner.type === 'success' ? (
+        <View style={[styles.toastWrap, { bottom: (insets.bottom + 14) + 76 }]} pointerEvents="box-none">
+          <View style={[styles.toast, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]} accessibilityLiveRegion="polite">
+            <Ionicons name="checkmark-circle" size={18} color={colors.teal} />
+            <Text style={[styles.toastText, { color: colors.text }]} numberOfLines={2}>
+              {banner.text}
+            </Text>
+          </View>
+        </View>
+      ) : null}
       <SavingOverlay visible={saving} />
     </KeyboardAvoidingView>
   );
@@ -679,6 +846,15 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
   },
+  searchLine: { flexDirection: 'row', alignItems: 'stretch', gap: SPACE.sm },
+  importBtn: {
+    width: 50,
+    minHeight: 50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: RADIUS.lg,
+    borderWidth: 1.5,
+  },
   editHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,6 +889,18 @@ const styles = StyleSheet.create({
     gap: SPACE.lg,
     paddingTop: SPACE.xs,
   },
+  pickedWrap: { borderRadius: RADIUS.lg, borderWidth: 1, overflow: 'hidden' },
+  pickedAccent: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 4 },
+  pickedCard: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingLeft: 18, paddingRight: 14 },
+  posterShadow: { shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 8, shadowOffset: { width: 0, height: 4 }, elevation: 6 },
+  pickedBody: { flex: 1, minWidth: 0, gap: 4 },
+  pickedTop: { flexDirection: 'row' },
+  readyChip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  changeBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6, alignSelf: 'flex-start', height: 28, paddingHorizontal: 10, borderRadius: 8, borderWidth: 1 },
+  changeBtnLabel: { ...TYPE.caption, fontSize: 12, fontWeight: '700' },
+  pickedEyebrow: { ...TYPE.eyebrow },
+  pickedTitle: { ...TYPE.title, fontSize: 21, lineHeight: 26 },
+  yearText: { ...TYPE.caption },
   lockedTitle: {
     ...TYPE.title,
     fontSize: 22,
@@ -738,6 +926,23 @@ const styles = StyleSheet.create({
     borderRadius: RADIUS.md,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  toastWrap: { position: 'absolute', left: 16, right: 16, alignItems: 'center' },
+  toast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    maxWidth: 420,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 24,
+    borderWidth: 1,
+    shadowColor: '#000',
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 6,
+  },
+  toastText: { ...TYPE.small, fontWeight: '700', flexShrink: 1 },
   bannerText: {
     ...TYPE.small,
     fontWeight: '700',

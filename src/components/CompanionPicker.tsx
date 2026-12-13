@@ -14,9 +14,9 @@ interface CompanionPickerProps {
   hint?: string | null;
 }
 
-const OPTIONS: { value: Companion; label: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
-  { value: 'alone', label: 'Solo', icon: 'person-outline' },
-  { value: 'company', label: 'Group', icon: 'people-outline' },
+const OPTIONS: { value: Companion; label: string; sub: string; icon: React.ComponentProps<typeof Ionicons>['name'] }[] = [
+  { value: 'alone', label: 'Solo', sub: 'Just me', icon: 'person' },
+  { value: 'company', label: 'Group', sub: 'With others', icon: 'people' },
 ];
 
 /** Required two-option control: "Who did you watch with?" */
@@ -28,16 +28,7 @@ export function CompanionPicker({ value, onChange, error, hint }: CompanionPicke
       <Text style={[styles.label, { color: colors.text }]}>
         Who did you watch with?<Text style={{ color: colors.rose }}> *</Text>
       </Text>
-      <View
-        style={[
-          styles.track,
-          {
-            backgroundColor: colors.backgroundAlt,
-            borderColor: error ? colors.rose : colors.borderSoft,
-          },
-        ]}
-        accessibilityRole="radiogroup"
-      >
+      <View style={styles.row} accessibilityRole="radiogroup">
         {OPTIONS.map((option) => {
           const active = option.value === value;
           return (
@@ -48,23 +39,25 @@ export function CompanionPicker({ value, onChange, error, hint }: CompanionPicke
               accessibilityState={{ selected: active, checked: active }}
               accessibilityLabel={option.label}
               style={[
-                styles.item,
-                active && { backgroundColor: colors.coralSoft, borderColor: colors.accent },
+                styles.card,
+                {
+                  backgroundColor: active ? colors.accentSoft : colors.surface,
+                  borderColor: active ? colors.accent : error ? colors.rose : colors.borderSoft,
+                },
               ]}
             >
-              <Ionicons
-                name={option.icon}
-                size={15}
-                color={active ? colors.coralInk : colors.textMuted}
-              />
-              <Text
-                style={[styles.itemLabel, { color: active ? colors.coralInk : colors.textMuted }]}
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-              >
-                {option.label}
-              </Text>
+              <View style={[styles.badge, { backgroundColor: active ? colors.accent : colors.surfaceAlt }]}>
+                <Ionicons name={option.icon} size={18} color={active ? '#fff' : colors.textMuted} />
+              </View>
+              <View style={styles.texts}>
+                <Text style={[styles.itemLabel, { color: active ? colors.text : colors.textMuted }]} numberOfLines={1}>
+                  {option.label}
+                </Text>
+                <Text style={[styles.sub, { color: active ? colors.accentText : colors.textMuted }]} numberOfLines={1}>
+                  {option.sub}
+                </Text>
+              </View>
+              {active ? <Ionicons name="checkmark-circle" size={18} color={colors.accent} /> : <View style={[styles.ring, { borderColor: colors.border }]} />}
             </Pressable>
           );
         })}
@@ -87,30 +80,45 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     marginBottom: 6,
   },
-  track: {
+  row: {
     flexDirection: 'row',
-    padding: 3,
-    gap: 3,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1,
+    gap: 10,
   },
-  item: {
+  card: {
     flex: 1,
     minWidth: 0,
-    height: 40,
-    borderRadius: RADIUS.md,
-    borderWidth: 1,
-    borderColor: 'transparent',
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 10,
+    padding: 10,
+    borderRadius: RADIUS.lg,
+    borderWidth: 1.5,
+  },
+  badge: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingHorizontal: 4,
+  },
+  texts: {
+    flex: 1,
+    minWidth: 0,
   },
   itemLabel: {
-    flexShrink: 1,
-    fontSize: 13,
-    fontWeight: '700',
+    fontSize: 14,
+    fontWeight: '800',
+  },
+  sub: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginTop: 1,
+  },
+  ring: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
   },
   messageRow: {
     flexDirection: 'row',
