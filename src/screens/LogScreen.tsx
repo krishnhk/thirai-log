@@ -738,6 +738,20 @@ export default function LogScreen() {
 
         </Card>
 
+        <View style={styles.footerInner}>
+          {editingId ? (
+            <ActionButton label="Cancel" variant="outline" onPress={handleCancel} style={styles.footerCancel} />
+          ) : null}
+          <ActionButton
+            label={editingId ? 'Update viewing' : 'Save to diary'}
+            icon="checkmark"
+            onPress={requestSave}
+            loading={saving}
+            disabled={unchanged}
+            style={styles.footerSave}
+          />
+        </View>
+
         {loading ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accentText} />
@@ -761,35 +775,8 @@ export default function LogScreen() {
         onClose={() => setCalendarOpen(false)}
       />
 
-      <View
-        style={[
-          styles.footer,
-          {
-            backgroundColor: colors.background,
-            borderTopColor: colors.borderSoft,
-            // With the tab bar showing, keep Save clear of the raised Log button; while editing
-            // the bar is hidden, so only the safe area is needed.
-            paddingBottom: insets.bottom + 14,
-          },
-        ]}
-      >
-        {/* The buttons keep the same width as the form above, centred, instead of stretching across a wide window. */}
-        <View style={styles.footerInner}>
-          {editingId ? (
-            <ActionButton label="Cancel" variant="outline" onPress={handleCancel} style={styles.footerCancel} />
-          ) : null}
-          <ActionButton
-            label={editingId ? 'Update viewing' : 'Save to diary'}
-            icon="checkmark"
-            onPress={requestSave}
-            loading={saving}
-            disabled={unchanged}
-            style={styles.footerSave}
-          />
-        </View>
-      </View>
       {banner && banner.type === 'success' ? (
-        <View style={[styles.toastWrap, { bottom: (insets.bottom + 14) + 76 }]} pointerEvents="box-none">
+        <View style={[styles.toastWrap, { bottom: insets.bottom + 16 }]} pointerEvents="box-none">
           <View style={[styles.toast, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]} accessibilityLiveRegion="polite">
             <Ionicons name="checkmark-circle" size={18} color={colors.teal} />
             <Text style={[styles.toastText, { color: colors.text }]} numberOfLines={2}>
@@ -1126,17 +1113,14 @@ const styles = StyleSheet.create({
     paddingTop: SPACE.xl,
     alignItems: 'center',
   },
-  footer: {
-    paddingHorizontal: 12,
-    paddingTop: SPACE.sm + 2,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
   footerInner: {
     flexDirection: 'row',
     gap: SPACE.sm,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
+    paddingHorizontal: 12,
+    marginTop: 2,
   },
   footerCancel: {
     flex: 0.4,

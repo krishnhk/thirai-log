@@ -41,23 +41,15 @@ export function CompanionPicker({ value, onChange, error, hint }: CompanionPicke
               style={[
                 styles.card,
                 {
-                  backgroundColor: active ? colors.accentSoft : colors.surface,
+                  backgroundColor: active ? colors.accentSoft : 'transparent',
                   borderColor: active ? colors.accent : error ? colors.rose : colors.borderSoft,
                 },
               ]}
             >
-              <View style={[styles.badge, { backgroundColor: active ? colors.accent : colors.surfaceAlt }]}>
-                <Ionicons name={option.icon} size={18} color={active ? '#fff' : colors.textMuted} />
-              </View>
-              <View style={styles.texts}>
-                <Text style={[styles.itemLabel, { color: active ? colors.text : colors.textMuted }]} numberOfLines={1}>
-                  {option.label}
-                </Text>
-                <Text style={[styles.sub, { color: active ? colors.accentText : colors.textMuted }]} numberOfLines={1}>
-                  {option.sub}
-                </Text>
-              </View>
-              {active ? <Ionicons name="checkmark-circle" size={18} color={colors.accent} /> : <View style={[styles.ring, { borderColor: colors.border }]} />}
+              <Ionicons name={option.icon} size={17} color={active ? colors.accentText : colors.textMuted} />
+              <Text style={[styles.itemLabel, { color: active ? colors.text : colors.textMuted }]} numberOfLines={1}>
+                {option.label}
+              </Text>
             </Pressable>
           );
         })}
@@ -82,43 +74,22 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 8,
   },
   card: {
     flex: 1,
     minWidth: 0,
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    padding: 10,
-    borderRadius: RADIUS.lg,
-    borderWidth: 1.5,
-  },
-  badge: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: 'center',
     justifyContent: 'center',
-  },
-  texts: {
-    flex: 1,
-    minWidth: 0,
+    gap: 8,
+    borderRadius: RADIUS.md,
+    borderWidth: 1,
   },
   itemLabel: {
     fontSize: 14,
-    fontWeight: '800',
-  },
-  sub: {
-    fontSize: 11.5,
-    fontWeight: '600',
-    marginTop: 1,
-  },
-  ring: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
+    fontWeight: '700',
   },
   messageRow: {
     flexDirection: 'row',
