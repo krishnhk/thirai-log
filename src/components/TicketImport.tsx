@@ -188,6 +188,13 @@ export function TicketImport({ visible, onClose, onConfirm, films, theatres, ent
       } else if (result.reason === 'error') {
         setProblem({ title: 'Could not read that picture', body: 'The picture could not be opened or read. Try another one.', retry: true });
         setStep('problem');
+      } else if (result.qrText && /^[A-Za-z0-9/-]{5,40}$/.test(result.qrText) && !result.readText?.trim()) {
+        setProblem({
+          title: 'This QR only holds a booking ID',
+          body: `The QR code reads ${result.qrText}. Tickets do not store the film, date or theatre in the code, so they cannot be filled from it alone. Upload the full booking screen as well, with the QR visible.`,
+          retry: true,
+        });
+        setStep('problem');
       } else {
         setProblem({
           title: 'No ticket details found',

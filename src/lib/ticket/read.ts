@@ -6,7 +6,7 @@ import type { ParsedTicket } from './types';
 
 export type ReadResult =
   | { ok: true; ticket: ParsedTicket; usedQr: boolean }
-  | { ok: false; reason: 'unavailable' | 'unrecognised' | 'error'; readText?: string };
+  | { ok: false; reason: 'unavailable' | 'unrecognised' | 'error'; readText?: string; qrText?: string };
 
 /** The text of the first QR code in the picture, if there is one. Never throws: a picture with no QR code is normal. */
 async function readQr(uri: string): Promise<string | undefined> {
@@ -61,5 +61,5 @@ export async function readTicketPicture(uri: string): Promise<ReadResult> {
   }
   if (ticket) return { ok: true, ticket, usedQr: Boolean(qr) };
   if (unavailable) return { ok: false, reason: 'unavailable' };
-  return { ok: false, reason: 'unrecognised', readText: (wordsText ?? qrText)?.trim() || undefined };
+  return { ok: false, reason: 'unrecognised', readText: wordsText?.trim() || undefined, qrText: qrText?.trim() || undefined };
 }
